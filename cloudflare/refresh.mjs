@@ -1,6 +1,7 @@
 import { createPublicKey, verify } from "node:crypto";
 import { discord, wrapPost } from "../src/core/discord-api.js";
 import { REFRESH_COMMAND, selectedFeatures } from "../src/core/refresh.js";
+import { RESOURCE_COMMAND, SAVE_RESOURCE_COMMAND, handleResource, linksFromMessage, saveResources } from "../src/features/resources/index.js";
 
 const JOB_PREFIX = "refresh:job:";
 const EPHEMERAL = 64;
@@ -57,6 +58,16 @@ export async function handleInteraction(request, env, ctx) {
   if (interaction.type === 1) {
     return Response.json({ type: 1 });
   }
+  if (interaction.type === 2 && [RESOURCE_COMMAND.name, SAVE_RESOURCE_COMMAND.name].includes(interaction.data?.name)) {
+    if (!interaction.guild_id || !interaction.member?.user?.id) return reply("Use this command in a server.");
+    ctx.waitUntil(resourceInteraction(interaction, env)
+      .catch((error) => {
+        console.error("Resource command:", error.name);
+        return { content: "Could not update your notebook. Try again." };
+      })
+      .then((result) => editInteractionReply(interaction, result)));
+    return Response.json({ type: 5, data: { flags: EPHEMERAL } });
+  }
   if (
     interaction.type !== 2 ||
     interaction.data?.name !== REFRESH_COMMAND.name
@@ -78,12 +89,24 @@ export async function handleInteraction(request, env, ctx) {
   return Response.json({ type: 5, data: { flags: EPHEMERAL } });
 }
 
-async function editInteractionReply(interaction, content) {
+async function resourceInteraction(interaction, env) {
+  const { guild_id: guild, member, data } = interaction;
+  const user = member.user.id;
+  if (data.name === SAVE_RESOURCE_COMMAND.name) {
+    const message = data.resolved?.messages?.[data.target_id];
+    return { content: await saveResources(env.STATE, guild, user, linksFromMessage(message || {})) };
+  }
+  const sub = data.options?.[0];
+  const options = Object.fromEntries(sub?.options?.map(({ name, value }) => [name, value]) || []);
+  return handleResource(env.STATE, guild, user, sub?.name, options);
+}
+
+async function editInteractionReply(interaction, result) {
   const path = `/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`;
   const response = await fetch(`https://discord.com/api/v10${path}`, {
     method: 'PATCH',
     headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({content, allowed_mentions: {parse: []}}),
+    body: JSON.stringify({...(typeof result === "string" ? {content: result} : result), allowed_mentions: {parse: []}}),
   });
   if (!response.ok) {
     console.error('Interaction reply failed:', response.status);

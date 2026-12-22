@@ -3,10 +3,13 @@ import { config } from "./config.js";
 import { listPulls } from "./github.js";
 import { features, pendingThreadId, tagsOf } from "../features/index.js";
 import { REFRESH_COMMAND, selectedFeatures } from "./refresh.js";
+import { RESOURCE_COMMANDS } from "../features/resources/index.js";
+import { registerResourceGateway } from "../features/resources/gateway.js";
 
 const SWEEP_INTERVAL_MS = 5 * 60_000;
 
 export function registerFeatures(client) {
+  registerResourceGateway(client);
   const byForum = new Map(
     features.map((feature) => [feature.forumId, feature]),
   );
@@ -172,6 +175,12 @@ export function registerFeatures(client) {
       for (const id of guilds) {
         await client.rest.post(Routes.applicationGuildCommands(client.user.id, id),
             {body: REFRESH_COMMAND});
+      }
+      for (const id of client.guilds.cache.keys()) {
+        for (const command of RESOURCE_COMMANDS) {
+          await client.rest.post(Routes.applicationGuildCommands(client.user.id, id),
+              {body: command});
+        }
       }
     };
     register().catch((error) => console.error('command registration:', error.message));

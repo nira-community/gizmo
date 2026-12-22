@@ -1,5 +1,6 @@
 import {discord} from './discord-api.js';
 import {REFRESH_COMMAND} from './refresh.js';
+import {RESOURCE_COMMANDS} from '../features/resources/index.js';
 
 const env = process.env;
 const application = await discord(env, '/oauth2/applications/@me');
@@ -11,6 +12,8 @@ for (const id of forumIds) {
   guilds.add(forum.guild_id);
 }
 for (const guildId of guilds) {
-  await discord(env, `/applications/${application.id}/guilds/${guildId}/commands`, REFRESH_COMMAND);
-  console.log(`Registered /refresh in server ${guildId}`);
+  for (const command of [REFRESH_COMMAND, ...RESOURCE_COMMANDS]) {
+    await discord(env, `/applications/${application.id}/guilds/${guildId}/commands`, command);
+    console.log(`Registered ${command.name} in server ${guildId}`);
+  }
 }
