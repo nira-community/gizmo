@@ -1,108 +1,110 @@
-import { createPublicKey, verify } from "node:crypto";
-import { discord, wrapPost } from "../src/core/discord-api.js";
-import { REFRESH_COMMAND, selectedFeatures } from "../src/core/refresh.js";
+import {createPublicKey, verify} from 'node:crypto';
+import {discord, wrapPost} from '../src/core/discord-api.js';
+import {REFRESH_COMMAND, selectedFeatures} from '../src/core/refresh.js';
 import {
   RESOURCE_COMMAND,
   SAVE_RESOURCE_COMMAND,
   linksFromMessage,
-} from "../src/features/resources/index.js";
+} from '../src/features/resources/index.js';
 
-const JOB_PREFIX = "refresh:job:";
+const JOB_PREFIX = 'refresh:job:';
 const EPHEMERAL = 64;
 const MAX_ATTEMPTS = 3;
 
 function reply(content) {
-  return Response.json({ type: 4, data: { content, flags: EPHEMERAL } });
+  return Response.json({type: 4, data: {content, flags: EPHEMERAL}});
 }
 
 function validSignature(request, publicKey, body) {
-  const signature = request.headers.get("X-Signature-Ed25519");
-  const timestamp = request.headers.get("X-Signature-Timestamp");
+  const signature = request.headers.get('X-Signature-Ed25519');
+  const timestamp = request.headers.get('X-Signature-Timestamp');
   if (
-    !/^[0-9a-f]{64}$/i.test(publicKey || "") ||
-    !/^[0-9a-f]{128}$/i.test(signature || "") ||
-    !/^\d+$/.test(timestamp || "") ||
+    !/^[0-9a-f]{64}$/i.test(publicKey || '') ||
+    !/^[0-9a-f]{128}$/i.test(signature || '') ||
+    !/^\d+$/.test(timestamp || '') ||
     Math.abs(Date.now() / 1000 - Number(timestamp)) > 300
   ) {
     return false;
   }
   const key = createPublicKey({
     key: Buffer.concat([
-      Buffer.from("302a300506032b6570032100", "hex"),
-      Buffer.from(publicKey, "hex"),
+      Buffer.from('302a300506032b6570032100', 'hex'),
+      Buffer.from(publicKey, 'hex'),
     ]),
-    format: "der",
-    type: "spki",
+    format: 'der',
+    type: 'spki',
   });
   return verify(
-    null,
-    Buffer.concat([Buffer.from(timestamp), body]),
-    key,
-    Buffer.from(signature, "hex"),
+      null,
+      Buffer.concat([Buffer.from(timestamp), body]),
+      key,
+      Buffer.from(signature, 'hex'),
   );
 }
 
+/** Verifies Discord requests before handling commands and pings. */
 export async function handleInteraction(request, env, ctx) {
   if (
-    request.method !== "POST" ||
-    new URL(request.url).pathname !== "/interactions"
+    request.method !== 'POST' ||
+    new URL(request.url).pathname !== '/interactions'
   ) {
-    return new Response("Not found", { status: 404 });
+    return new Response('Not found', {status: 404});
   }
   const body = Buffer.from(await request.arrayBuffer());
   if (!validSignature(request, env.DISCORD_PUBLIC_KEY, body)) {
-    return new Response("Invalid signature", { status: 401 });
+    return new Response('Invalid signature', {status: 401});
   }
   let interaction;
   try {
-    interaction = JSON.parse(body.toString("utf8"));
+    interaction = JSON.parse(body.toString('utf8'));
   } catch {
-    return new Response("Invalid interaction", { status: 400 });
+    return new Response('Invalid interaction', {status: 400});
   }
   if (interaction.type === 1) {
-    return Response.json({ type: 1 });
+    return Response.json({type: 1});
   }
   if (
     interaction.type === 2 &&
     [RESOURCE_COMMAND.name, SAVE_RESOURCE_COMMAND.name].includes(
-      interaction.data?.name,
+        interaction.data?.name,
     )
   ) {
-    if (!interaction.guild_id || !interaction.member?.user?.id)
-      return reply("Use this command in a server.");
+    if (!interaction.guild_id || !interaction.member?.user?.id) {
+      return reply('Use this command in a server.');
+    }
     ctx.waitUntil(
-      resourceInteraction(interaction, env)
-        .catch((error) => {
-          console.error("Resource command:", error.name);
-          return { content: "Could not update your notebook. Try again." };
-        })
-        .then((result) => editInteractionReply(interaction, result)),
+        resourceInteraction(interaction, env)
+            .catch((error) => {
+              console.error('Resource command:', error.name);
+              return {content: 'Could not update your notebook. Try again.'};
+            })
+            .then((result) => editInteractionReply(interaction, result)),
     );
-    return Response.json({ type: 5, data: { flags: EPHEMERAL } });
+    return Response.json({type: 5, data: {flags: EPHEMERAL}});
   }
   if (
     interaction.type !== 2 ||
     interaction.data?.name !== REFRESH_COMMAND.name
   ) {
-    return reply("Unknown command.");
+    return reply('Unknown command.');
   }
   const guildId = interaction.guild_id;
   const userId = interaction.member?.user?.id;
   if (!guildId || !userId) {
-    return reply("Only the server owner can use /refresh.");
+    return reply('Only the server owner can use /refresh.');
   }
   ctx.waitUntil(
-    queueRefresh(interaction, env)
-      .then((content) => editInteractionReply(interaction, content))
-      .catch((error) =>
-        console.error("Refresh interaction reply failed:", error.name),
-      ),
+      queueRefresh(interaction, env)
+          .then((content) => editInteractionReply(interaction, content))
+          .catch((error) =>
+            console.error('Refresh interaction reply failed:', error.name),
+          ),
   );
-  return Response.json({ type: 5, data: { flags: EPHEMERAL } });
+  return Response.json({type: 5, data: {flags: EPHEMERAL}});
 }
 
 async function resourceInteraction(interaction, env) {
-  const { guild_id: guild, member, data } = interaction;
+  const {guild_id: guild, member, data} = interaction;
   const user = member.user.id;
   let payload;
   if (data.name === SAVE_RESOURCE_COMMAND.name) {
@@ -110,40 +112,43 @@ async function resourceInteraction(interaction, env) {
     payload = {
       guild,
       user,
-      action: "save",
+      action: 'save',
       links: linksFromMessage(message || {}),
     };
   } else {
     const sub = data.options?.[0];
     const options = Object.fromEntries(
-      sub?.options?.map(({ name, value }) => [name, value]) || [],
+        sub?.options?.map(({name, value}) => [name, value]) || [],
     );
-    payload = { guild, user, action: sub?.name, options };
+    payload = {guild, user, action: sub?.name, options};
   }
   const gateway = env.RESOURCE_GATEWAY.get(
-    env.RESOURCE_GATEWAY.idFromName("discord"),
+      env.RESOURCE_GATEWAY.idFromName('discord'),
   );
-  const response = await gateway.fetch("https://gateway.internal/notebook", {
-    method: "POST",
+  const response = await gateway.fetch('https://gateway.internal/notebook', {
+    method: 'POST',
     body: JSON.stringify(payload),
-    headers: { "Content-Type": "application/json" },
+    headers: {'Content-Type': 'application/json'},
   });
-  if (!response.ok) throw new Error("Resource notebook request failed");
+  if (!response.ok) {
+    throw new Error('Resource notebook request failed');
+  }
   return response.json();
 }
 
 async function editInteractionReply(interaction, result) {
-  const path = `/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`;
+  const path = `/webhooks/${interaction.application_id}/${interaction.token}` +
+      '/messages/@original';
   const response = await fetch(`https://discord.com/api/v10${path}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
+    method: 'PATCH',
+    headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
-      ...(typeof result === "string" ? { content: result } : result),
-      allowed_mentions: { parse: [] },
+      ...(typeof result === 'string' ? {content: result} : result),
+      allowed_mentions: {parse: []},
     }),
   });
   if (!response.ok) {
-    console.error("Interaction reply failed:", response.status);
+    console.error('Interaction reply failed:', response.status);
   }
 }
 
@@ -153,11 +158,11 @@ async function queueRefresh(interaction, env) {
   try {
     const guild = await discord(env, `/guilds/${guildId}`);
     if (guild.owner_id !== userId) {
-      return "Only the server owner can use /refresh.";
+      return 'Only the server owner can use /refresh.';
     }
-    const { features } = await import("../src/features/index.js");
+    const {features} = await import('../src/features/index.js');
     const choice = interaction.data.options?.find(
-      (option) => option.name === "feature",
+        (option) => option.name === 'feature',
     )?.value;
     const targets = [];
     for (const feature of selectedFeatures(features, choice)) {
@@ -167,64 +172,64 @@ async function queueRefresh(interaction, env) {
       }
     }
     if (!targets.length) {
-      return "No matching forum is configured in this server.";
+      return 'No matching forum is configured in this server.';
     }
     const key = JOB_PREFIX + interaction.id;
     await env.STATE.put(
-      key,
-      JSON.stringify({
-        guildId,
-        targets,
-        pending: [],
-        phase: "active",
-        before: null,
-        checked: 0,
-        created: 0,
-        failed: 0,
-      }),
+        key,
+        JSON.stringify({
+          guildId,
+          targets,
+          pending: [],
+          phase: 'active',
+          before: null,
+          checked: 0,
+          created: 0,
+          failed: 0,
+        }),
     );
     return (
-      "Refresh queued. Eligible missing posts will be checked in batches. " +
-      "Pull request links will appear in their posts."
+      'Refresh queued. Eligible missing posts will be checked in batches. ' +
+      'Pull request links will appear in their posts.'
     );
   } catch (error) {
-    console.error("refresh command:", error.message);
-    return "Could not queue the refresh. Check the bot logs.";
+    console.error('refresh command:', error.message);
+    return 'Could not queue the refresh. Check the bot logs.';
   }
 }
 
 function advanceFeature(job) {
   job.targets.shift();
-  job.phase = "active";
+  job.phase = 'active';
   job.before = null;
   job.pending = [];
   job.attempts = 0;
 }
 
 async function loadPage(env, job, forum) {
-  if (job.phase === "active") {
-    const { threads } = await discord(
-      env,
-      `/guilds/${forum.guild_id}/threads/active`,
+  if (job.phase === 'active') {
+    const {threads} = await discord(
+        env,
+        `/guilds/${forum.guild_id}/threads/active`,
     );
     job.pending = threads
-      .filter((post) => post.parent_id === forum.id)
-      .map((post) => post.id);
-    job.phase = "archived";
+        .filter((post) => post.parent_id === forum.id)
+        .map((post) => post.id);
+    job.phase = 'archived';
     return;
   }
-  const query = new URLSearchParams({ limit: "100" });
+  const query = new URLSearchParams({limit: '100'});
   if (job.before) {
-    query.set("before", job.before);
+    query.set('before', job.before);
   }
   const page = await discord(
-    env,
-    `/channels/${forum.id}/threads/archived/public?${query}`,
+      env,
+      `/channels/${forum.id}/threads/archived/public?${query}`,
   );
   job.pending = page.threads.map((post) => post.id);
   const next = page.threads.at(-1)?.thread_metadata?.archive_timestamp;
   if (!page.has_more || !next || next === job.before) {
-    job.phase = "done";
+    job.phase = 'done';
   } else {
     job.before = next;
   }
@@ -232,12 +237,12 @@ async function loadPage(env, job, forum) {
 
 // Each cron handles a small batch; the cursor survives Worker restarts.
 export async function runRefresh(env, features, botId, budget) {
-  const { keys } = await env.STATE.list({ prefix: JOB_PREFIX, limit: 1 });
+  const {keys} = await env.STATE.list({prefix: JOB_PREFIX, limit: 1});
   if (!keys.length) {
     return false;
   }
   const key = keys[0].name;
-  const job = await env.STATE.get(key, "json");
+  const job = await env.STATE.get(key, 'json');
   if (!job) {
     return false;
   }
@@ -249,7 +254,7 @@ export async function runRefresh(env, features, botId, budget) {
     if (forum.guild_id !== job.guildId) {
       advanceFeature(job);
     } else {
-      if (!job.pending.length && job.phase !== "done") {
+      if (!job.pending.length && job.phase !== 'done') {
         await loadPage(env, job, forum);
       }
       for (
@@ -270,7 +275,7 @@ export async function runRefresh(env, features, botId, budget) {
           job.pending.shift();
           job.attempts = 0;
         } catch (error) {
-          console.error("refresh:", feature.name, id, error.message);
+          console.error('refresh:', feature.name, id, error.message);
           job.attempts = (job.attempts || 0) + 1;
           if (job.attempts >= MAX_ATTEMPTS) {
             job.checked++;
@@ -281,7 +286,7 @@ export async function runRefresh(env, features, botId, budget) {
           break;
         }
       }
-      if (!job.pending.length && job.phase === "done") {
+      if (!job.pending.length && job.phase === 'done') {
         advanceFeature(job);
       }
     }
@@ -290,7 +295,7 @@ export async function runRefresh(env, features, botId, budget) {
     await env.STATE.put(key, JSON.stringify(job));
   } else {
     console.log(
-      `Refresh complete: ${job.checked} checked, ${job.created} opened, ` +
+        `Refresh complete: ${job.checked} checked, ${job.created} opened, ` +
         `${job.failed} failed.`,
     );
     await env.STATE.delete(key);

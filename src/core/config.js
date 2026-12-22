@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import {readFileSync} from 'node:fs';
 
 let environment = process.env;
 
@@ -16,30 +16,30 @@ function required(name) {
 
 export const config = {
   get discordToken() {
-    return required("DISCORD_TOKEN");
+    return required('DISCORD_TOKEN');
   },
   get appId() {
-    return required("GITHUB_APP_ID");
+    return required('GITHUB_APP_ID');
   },
   get appKey() {
     return (
       environment.GITHUB_APP_KEY ||
-      readFileSync(required("GITHUB_APP_KEY_FILE"), "utf8")
+      readFileSync(required('GITHUB_APP_KEY_FILE'), 'utf8')
     );
   },
   get forumId() {
-    return required("FORUM_CHANNEL_ID");
+    return required('FORUM_CHANNEL_ID');
   },
   get ricelandsForumId() {
-    return environment.RICELANDS_FORUM_CHANNEL_ID || "";
+    return environment.RICELANDS_FORUM_CHANNEL_ID || '';
   },
   get ricelandsRequirePreviewTag() {
-    return environment.RICELANDS_REQUIRE_PREVIEW_TAG !== "false";
+    return environment.RICELANDS_REQUIRE_PREVIEW_TAG !== 'false';
   },
   get repo() {
-    return required("GITHUB_REPO");
+    return required('GITHUB_REPO');
   },
   get baseBranch() {
-    return environment.BASE_BRANCH || "main";
+    return environment.BASE_BRANCH || 'main';
   },
 };

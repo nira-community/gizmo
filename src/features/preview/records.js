@@ -10,8 +10,8 @@ export function projectRecordPath(url) {
 export function projectFile(url, active, threadId) {
   const record = {url, active};
   if (active && threadId) {
-    record.createdAt = new Date(Number((BigInt(threadId) >> 22n) + 1420070400000n))
-        .toISOString();
+    const timestamp = Number((BigInt(threadId) >> 22n) + 1420070400000n);
+    record.createdAt = new Date(timestamp).toISOString();
   }
   return recordFile(projectRecordPath(url), record);
 }

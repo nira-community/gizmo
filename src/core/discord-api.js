@@ -16,13 +16,14 @@ export async function discord(env, path, body) {
   });
   if (!response.ok) {
     const message = response.status === 401 ?
-        'Discord rejected DISCORD_TOKEN (401). Check the deployed bot token.' :
-        `Discord ${path}: ${response.status}`;
+      'Discord rejected DISCORD_TOKEN (401). Check the deployed bot token.' :
+      `Discord ${path}: ${response.status}`;
     throw Object.assign(new Error(message), {status: response.status});
   }
   return response.json();
 }
 
+/** Adapts a REST forum post to the interface used by discord.js features. */
 export function wrapPost(env, post, forum, botId) {
   const path = `/channels/${post.id}/messages`;
   return {

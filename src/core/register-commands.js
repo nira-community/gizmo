@@ -13,7 +13,8 @@ for (const id of forumIds) {
 }
 for (const guildId of guilds) {
   for (const command of [REFRESH_COMMAND, ...RESOURCE_COMMANDS]) {
-    await discord(env, `/applications/${application.id}/guilds/${guildId}/commands`, command);
+    const path = `/applications/${application.id}/guilds/${guildId}/commands`;
+    await discord(env, path, command);
     console.log(`Registered ${command.name} in server ${guildId}`);
   }
 }

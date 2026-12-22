@@ -1,0 +1,192 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {ResourceGateway} from '../cloudflare/resource-gateway.mjs';
+import {
+  handleResource,
+  notebookPrefix,
+  saveResources,
+} from '../src/features/resources/index.js';
+
+function memoryState() {
+  const entries = new Map();
+  return {
+    async get(key) {
+      return entries.get(key);
+    },
+    async put(key, value) {
+      entries.set(key, JSON.parse(value));
+    },
+    async delete(key) {
+      entries.delete(key);
+    },
+    async list({prefix}) {
+      const keys = [...entries.keys()].filter((key) => key.startsWith(prefix));
+      return {keys: keys.map((name) => ({name})), list_complete: true};
+    },
+  };
+}
+
+test('private notebooks reject duplicates and invalid URLs', async () => {
+  const state = memoryState();
+  const links = [{url: 'https://example.com/guide', title: 'Guide'}];
+  assert.match(await saveResources(state, 'guild', 'member', links), /Saved 1/);
+  assert.match(
+      await saveResources(state, 'guild', 'member', links),
+      /1 already/,
+  );
+  assert.match(
+      await saveResources(state, 'guild', 'member', [
+        {url: 'javascript:alert(1)'},
+      ]),
+      /No valid/,
+  );
+
+  const list = await handleResource(state, 'guild', 'member', 'list');
+  const field = list.embeds[0].fields[0];
+  assert.equal(list.embeds[0].fields.length, 1);
+  assert.match(field.value, /Guide/);
+  assert.match(field.name, /ID: [a-f0-9]{4}$/);
+
+  const other = await handleResource(state, 'guild', 'other', 'list');
+  const otherGuild = await handleResource(state, 'another', 'member', 'list');
+  assert.match(other.content, /empty/);
+  assert.match(otherGuild.content, /empty/);
+
+  const id = field.name.split('ID: ')[1];
+  assert.match(
+      (
+        await handleResource(state, 'guild', 'member', 'clear', {
+          confirm: false,
+        })
+      ).content,
+      /kept/,
+  );
+  assert.match(
+      (
+        await handleResource(state, 'guild', 'member', 'remove', {
+          id: id.toUpperCase(),
+        })
+      ).content,
+      /Removed/,
+  );
+  assert.match(
+      (await handleResource(state, 'guild', 'member', 'list')).content,
+      /empty/,
+  );
+});
+
+test('short IDs remain unambiguous across notebook pages', async () => {
+  const state = memoryState();
+  const prefix = notebookPrefix('guild', 'member');
+  const ids = [
+    'abcd12345678',
+    '111100000001',
+    '222200000002',
+    '333300000003',
+    '444400000004',
+    'abcd23456789',
+  ];
+  for (const [index, id] of ids.entries()) {
+    await state.put(
+        prefix + id,
+        JSON.stringify({
+          id,
+          url: `https://example.com/${index}`,
+          title: `Resource ${index + 1}`,
+          savedAt: index,
+        }),
+    );
+  }
+  const first = await handleResource(state, 'guild', 'member', 'list');
+  const second = await handleResource(state, 'guild', 'member', 'list', {
+    page: 2,
+  });
+  assert.match(first.embeds[0].fields[0].name, /abcd1$/);
+  assert.match(second.embeds[0].fields[0].name, /abcd2$/);
+  assert.match(
+      (
+        await handleResource(state, 'guild', 'member', 'remove', {
+          id: 'abcd',
+        })
+      ).content,
+      /multiple/,
+  );
+  assert.match(
+      (
+        await handleResource(state, 'guild', 'member', 'remove', {
+          id: ids[0],
+        })
+      ).content,
+      /Removed/,
+  );
+  assert.match(
+      (
+        await handleResource(state, 'guild', 'member', 'clear', {
+          confirm: true,
+        })
+      ).content,
+      /Cleared 5/,
+  );
+});
+
+test('tagged replies save for the member who tags Gizmo', async (t) => {
+  const entries = new Map();
+  const pending = [];
+  const storage = {
+    async get(key) {
+      return entries.get(key);
+    },
+    async put(key, value) {
+      entries.set(key, value);
+    },
+    async delete(key) {
+      entries.delete(key);
+    },
+    async list({prefix}) {
+      return new Map([...entries].filter(([key]) => key.startsWith(prefix)));
+    },
+  };
+  const replies = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.match(url, /\/channels\/channel\/messages$/);
+    replies.push(JSON.parse(options.body));
+    return Response.json({});
+  });
+  const gateway = new ResourceGateway(
+      {
+        storage,
+        waitUntil: (promise) => pending.push(promise),
+      },
+      {STATE: memoryState(), DISCORD_TOKEN: 'test-token'},
+  );
+  gateway.botId = '123';
+  gateway.dispatch('MESSAGE_CREATE', {
+    guild_id: 'guild',
+    author: {id: 'tagger'},
+    content: '<@123>',
+    channel_id: 'channel',
+    id: 'reply',
+    message_reference: {message_id: 'original', channel_id: 'channel'},
+    referenced_message: {
+      author: {id: 'author'},
+      content: 'https://example.com/tutorial',
+      embeds: [{url: 'https://example.com/tutorial', title: 'Tutorial'}],
+    },
+  });
+  await Promise.all(pending);
+  assert.match(replies[0].content, /Saved 1/);
+
+  async function list(user) {
+    const response = await gateway.fetch(
+        new Request('https://gateway.internal/notebook', {
+          method: 'POST',
+          body: JSON.stringify({guild: 'guild', user, action: 'list'}),
+        }),
+    );
+    return response.json();
+  }
+
+  const tagger = await list('tagger');
+  assert.match(tagger.embeds[0].fields[0].value, /Tutorial/);
+  assert.match((await list('author')).content, /empty/);
+});

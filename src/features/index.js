@@ -1,8 +1,8 @@
-import { preview } from "./preview/index.js";
-import { ricelands } from "./ricelands/index.js";
+import {preview} from './preview/index.js';
+import {ricelands} from './ricelands/index.js';
 
 export const features = [preview, ricelands].filter(
-  (feature) => feature.forumId,
+    (feature) => feature.forumId,
 );
 
 export function tagsOf(thread) {

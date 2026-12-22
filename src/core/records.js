@@ -5,7 +5,8 @@ export const RICELANDS_RECORDS = 'www/data/ricelands';
 
 export async function readFile(path, ref, optional = false) {
   try {
-    return await repo(`/contents/${path}?ref=${ref}`);
+    const query = new URLSearchParams({ref});
+    return await repo(`/contents/${path}?${query}`);
   } catch (error) {
     if (optional && error.status === 404) {
       return null;
@@ -31,13 +32,17 @@ export async function readRecord(path, ref) {
 }
 
 export function recordFile(path, record) {
-  return {path, mode: '100644', type: 'blob',
-    content: `${JSON.stringify(record, null, 2)}\n`};
+  return {
+    path,
+    mode: '100644',
+    type: 'blob',
+    content: `${JSON.stringify(record, null, 2)}\n`,
+  };
 }
 
 export async function branchHasRecords(files, ref) {
   for (const file of files) {
-    if (await readText(file.path, ref, true) !== file.content) {
+    if ((await readText(file.path, ref, true)) !== file.content) {
       return false;
     }
   }

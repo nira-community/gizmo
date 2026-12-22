@@ -25,5 +25,3 @@ export function findLink(text = '') {
   url.pathname = segments.join('/');
   return url.href;
 }
-
-

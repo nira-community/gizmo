@@ -1,11 +1,11 @@
-import { repo } from "../../core/github.js";
+import {repo} from '../../core/github.js';
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const EXTENSIONS = {
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/webp": "webp",
-  "image/gif": "gif",
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
 };
 
 export function getImage(message) {
@@ -21,16 +21,19 @@ export function getImage(message) {
       !/^\d+$/.test(attachment.id) ||
       attachment.size > MAX_IMAGE_BYTES ||
       attachment.spoiler ||
-      attachment.filename?.startsWith("SPOILER_") ||
-      attachment.name?.startsWith("SPOILER_")
+      attachment.filename?.startsWith('SPOILER_') ||
+      attachment.name?.startsWith('SPOILER_')
     ) {
+      continue;
+    }
+    if (!URL.canParse(attachment.url)) {
       continue;
     }
     const url = new URL(attachment.url);
     if (
-      url.protocol !== "https:" ||
-      url.hostname !== "cdn.discordapp.com" ||
-      !url.pathname.startsWith("/attachments/")
+      url.protocol !== 'https:' ||
+      url.hostname !== 'cdn.discordapp.com' ||
+      !url.pathname.startsWith('/attachments/')
     ) {
       continue;
     }
@@ -44,23 +47,23 @@ export function getImage(message) {
 }
 
 export async function imageBlob(image) {
-  const response = await fetch(image.url, { redirect: "manual" });
+  const response = await fetch(image.url, {redirect: 'manual'});
   if (!response.ok) {
     throw new Error(`Discord image download failed: ${response.status}`);
   }
   if (
-    Number(response.headers.get("content-length")) > MAX_IMAGE_BYTES ||
-    response.headers.get("content-type")?.split(";")[0] !== image.type
+    Number(response.headers.get('content-length')) > MAX_IMAGE_BYTES ||
+    response.headers.get('content-type')?.split(';')[0] !== image.type
   ) {
-    throw new Error("Unsupported Discord image");
+    throw new Error('Unsupported Discord image');
   }
   const data = Buffer.from(await response.arrayBuffer());
   if (data.length > MAX_IMAGE_BYTES) {
-    throw new Error("Discord image is too large");
+    throw new Error('Discord image is too large');
   }
-  const blob = await repo("/git/blobs", "POST", {
-    content: data.toString("base64"),
-    encoding: "base64",
+  const blob = await repo('/git/blobs', 'POST', {
+    content: data.toString('base64'),
+    encoding: 'base64',
   });
   return blob.sha;
 }

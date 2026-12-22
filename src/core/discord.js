@@ -1,17 +1,18 @@
-import { Events, MessageFlags, Routes } from "discord.js";
-import { config } from "./config.js";
-import { listPulls } from "./github.js";
-import { features, pendingThreadId, tagsOf } from "../features/index.js";
-import { REFRESH_COMMAND, selectedFeatures } from "./refresh.js";
-import { RESOURCE_COMMANDS } from "../features/resources/index.js";
-import { registerResourceGateway } from "../features/resources/gateway.js";
+import {Events, MessageFlags, Routes} from 'discord.js';
+import {config} from './config.js';
+import {listPulls} from './github.js';
+import {features, pendingThreadId, tagsOf} from '../features/index.js';
+import {REFRESH_COMMAND, selectedFeatures} from './refresh.js';
+import {RESOURCE_COMMANDS} from '../features/resources/index.js';
+import {registerResourceGateway} from '../features/resources/gateway.js';
 
 const SWEEP_INTERVAL_MS = 5 * 60_000;
 
+/** Registers forum automation and commands on the local Discord client. */
 export function registerFeatures(client) {
   registerResourceGateway(client);
   const byForum = new Map(
-    features.map((feature) => [feature.forumId, feature]),
+      features.map((feature) => [feature.forumId, feature]),
   );
   let queue = Promise.resolve();
   let sweeping = false;
@@ -23,10 +24,10 @@ export function registerFeatures(client) {
       return;
     }
     queue = queue
-      .then(() => feature.sync(thread, tagsChanged))
-      .catch((error) => {
-        console.error(feature.name, thread.id, error.message);
-      });
+        .then(() => feature.sync(thread, tagsChanged))
+        .catch((error) => {
+          console.error(feature.name, thread.id, error.message);
+        });
   }
 
   client.on(Events.ThreadCreate, (thread) => {
@@ -47,11 +48,16 @@ export function registerFeatures(client) {
   });
 
   client.on(Events.InteractionCreate, async (interaction) => {
-    if (!interaction.isChatInputCommand() ||
-        interaction.commandName !== REFRESH_COMMAND.name) {
+    if (
+      !interaction.isChatInputCommand() ||
+      interaction.commandName !== REFRESH_COMMAND.name
+    ) {
       return;
     }
-    if (!interaction.inGuild() || interaction.user.id !== interaction.guild?.ownerId) {
+    if (
+      !interaction.inGuild() ||
+      interaction.user.id !== interaction.guild?.ownerId
+    ) {
       await interaction.reply({
         content: 'Only the server owner can use /refresh.',
         flags: MessageFlags.Ephemeral,
@@ -59,8 +65,10 @@ export function registerFeatures(client) {
       return;
     }
     if (refreshing) {
-      await interaction.reply({content: 'A refresh is already running.',
-        flags: MessageFlags.Ephemeral});
+      await interaction.reply({
+        content: 'A refresh is already running.',
+        flags: MessageFlags.Ephemeral,
+      });
       return;
     }
     refreshing = true;
@@ -80,8 +88,11 @@ export function registerFeatures(client) {
         const threads = new Map(active);
         let before;
         while (true) {
-          const page = await forum.threads.fetchArchived({type: 'public',
-            limit: 100, before});
+          const page = await forum.threads.fetchArchived({
+            type: 'public',
+            limit: 100,
+            before,
+          });
           for (const [id, thread] of page.threads) {
             threads.set(id, thread);
           }
@@ -108,8 +119,10 @@ export function registerFeatures(client) {
           }
         }
       }
-      await interaction.editReply(`Refresh finished: ${checked} posts checked, ` +
-          `${created} pull requests created, ${failed} errors.`);
+      await interaction.editReply(
+          `Refresh finished: ${checked} posts checked, ` +
+          `${created} pull requests created, ${failed} errors.`,
+      );
     } catch (error) {
       console.error('refresh:', error.message);
       if (interaction.deferred) {
@@ -126,15 +139,15 @@ export function registerFeatures(client) {
     }
     sweeping = true;
     try {
-      const pulls = await listPulls({ state: "open", base: config.baseBranch });
+      const pulls = await listPulls({state: 'open', base: config.baseBranch});
       for (const feature of features) {
         try {
           const forum = await client.channels.fetch(feature.forumId);
-          const { threads: active } = await forum.threads.fetchActive();
+          const {threads: active} = await forum.threads.fetchActive();
           const threads = new Map(active);
           if (feature.includeArchived) {
-            const { threads: archived } = await forum.threads.fetchArchived({
-              type: "public",
+            const {threads: archived} = await forum.threads.fetchArchived({
+              type: 'public',
               limit: 100,
             });
             for (const [id, thread] of archived) {
@@ -154,12 +167,12 @@ export function registerFeatures(client) {
             enqueue(thread);
           }
         } catch (error) {
-          console.error(feature.name, "sweep:", error.message);
+          console.error(feature.name, 'sweep:', error.message);
         }
       }
       await queue;
     } catch (error) {
-      console.error("sweep:", error.message);
+      console.error('sweep:', error.message);
     } finally {
       sweeping = false;
     }
@@ -173,17 +186,23 @@ export function registerFeatures(client) {
         guilds.add(forum.guildId);
       }
       for (const id of guilds) {
-        await client.rest.post(Routes.applicationGuildCommands(client.user.id, id),
-            {body: REFRESH_COMMAND});
+        await client.rest.post(
+            Routes.applicationGuildCommands(client.user.id, id),
+            {body: REFRESH_COMMAND},
+        );
       }
       for (const id of client.guilds.cache.keys()) {
         for (const command of RESOURCE_COMMANDS) {
-          await client.rest.post(Routes.applicationGuildCommands(client.user.id, id),
-              {body: command});
+          await client.rest.post(
+              Routes.applicationGuildCommands(client.user.id, id),
+              {body: command},
+          );
         }
       }
     };
-    register().catch((error) => console.error('command registration:', error.message));
+    register().catch((error) =>
+      console.error('command registration:', error.message),
+    );
     sweep();
     setInterval(sweep, SWEEP_INTERVAL_MS);
   });

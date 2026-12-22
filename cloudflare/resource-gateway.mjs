@@ -1,4 +1,4 @@
-import { discord } from "../src/core/discord-api.js";
+import {discord} from '../src/core/discord-api.js';
 import {
   handleResource,
   isResourceMention,
@@ -6,11 +6,14 @@ import {
   notebookPrefix,
   saveMentionedResources,
   saveResources,
-} from "../src/features/resources/index.js";
+} from '../src/features/resources/index.js';
 
-const GATEWAY = "wss://gateway.discord.gg";
+const GATEWAY = 'wss://gateway.discord.gg';
 const INTENTS = (1 << 9) | (1 << 15);
+const CONNECTION_TIMEOUT_MS = 120_000;
+const RETRY_DELAY_MS = 300_000;
 
+/** Keeps the Discord gateway and notebook storage available in one instance. */
 export class ResourceGateway {
   constructor(ctx, env) {
     this.ctx = ctx;
@@ -19,6 +22,7 @@ export class ResourceGateway {
     this.sequence = null;
     this.session = null;
     this.botId = null;
+    this.ready = false;
     this.heartbeat = null;
     this.lastActivity = 0;
     this.awaitingAck = false;
@@ -27,22 +31,26 @@ export class ResourceGateway {
   }
 
   async fetch(request) {
-    if (new URL(request.url).pathname === "/notebook") {
-      const { guild, user, action, options, links } = await request.json();
+    if (new URL(request.url).pathname === '/notebook') {
+      const {guild, user, action, options, links} = await request.json();
       const result = await this.enqueue(async () => {
         const state = await this.notebookState(guild, user);
-        return action === "save"
-          ? { content: await saveResources(state, guild, user, links) }
+        return action === 'save'
+          ? {content: await saveResources(state, guild, user, links)}
           : handleResource(state, guild, user, action, options);
       });
       return Response.json(result);
     }
-    if (this.socket && Date.now() - this.lastActivity > 120000)
+    if (this.socket &&
+        Date.now() - this.lastActivity > CONNECTION_TIMEOUT_MS) {
       this.disconnect();
-    if (!this.socket && Date.now() >= this.retryAt) this.connect();
+    }
+    if (!this.socket && Date.now() >= this.retryAt) {
+      this.connect();
+    }
     return Response.json({
       connected: Boolean(this.socket),
-      ready: Boolean(this.botId && this.session),
+      ready: this.ready,
     });
   }
 
@@ -52,15 +60,18 @@ export class ResourceGateway {
     return result;
   }
 
+  /** Imports a member's legacy KV data once, then uses consistent storage. */
   async notebookState(guild, user) {
     const storage = this.ctx.storage;
     const prefix = notebookPrefix(guild, user);
-    const marker = "migrated:" + prefix;
+    const marker = 'migrated:' + prefix;
     if (!(await storage.get(marker))) {
       const keys = await listKeys(this.env.STATE, prefix);
-      for (const { name } of keys) {
-        const resource = await this.env.STATE.get(name, "json");
-        if (resource) await storage.put(name, resource);
+      for (const {name} of keys) {
+        const resource = await this.env.STATE.get(name, 'json');
+        if (resource) {
+          await storage.put(name, resource);
+        }
       }
       await storage.put(marker, true);
     }
@@ -68,8 +79,8 @@ export class ResourceGateway {
       get: (key) => storage.get(key),
       put: (key, value) => storage.put(key, JSON.parse(value)),
       delete: (key) => storage.delete(key),
-      list: async ({ prefix }) => ({
-        keys: [...(await storage.list({ prefix })).keys()].map((name) => ({
+      list: async ({prefix}) => ({
+        keys: [...(await storage.list({prefix})).keys()].map((name) => ({
           name,
         })),
         list_complete: true,
@@ -79,24 +90,33 @@ export class ResourceGateway {
 
   connect() {
     const url = new URL(this.session?.url || GATEWAY);
-    url.searchParams.set("v", "10");
-    url.searchParams.set("encoding", "json");
+    url.searchParams.set('v', '10');
+    url.searchParams.set('encoding', 'json');
     const socket = new WebSocket(url.toString());
     this.socket = socket;
     this.lastActivity = Date.now();
-    socket.addEventListener("message", (event) => {
-      if (this.socket !== socket) return;
+    socket.addEventListener('open', () => {
+      if (this.socket !== socket) {
+        socket.close(4000, 'Reconnect');
+      }
+    });
+    socket.addEventListener('message', (event) => {
+      if (this.socket !== socket) {
+        return;
+      }
       this.lastActivity = Date.now();
       try {
         this.handle(JSON.parse(event.data));
       } catch (error) {
-        console.error("Resource gateway packet:", error.name);
+        console.error('Resource gateway packet:', error.name);
         this.disconnect();
       }
     });
-    socket.addEventListener("close", (event) => {
-      if (this.socket !== socket) return;
-      console.log("Resource gateway disconnected:", event.code);
+    socket.addEventListener('close', (event) => {
+      if (this.socket !== socket) {
+        return;
+      }
+      console.log('Resource gateway disconnected:', event.code);
       if (
         [4004, 4007, 4009, 4010, 4011, 4012, 4013, 4014].includes(event.code)
       ) {
@@ -104,12 +124,14 @@ export class ResourceGateway {
         this.sequence = null;
       }
       if ([4004, 4010, 4011, 4012, 4013, 4014].includes(event.code)) {
-        this.retryAt = Date.now() + 300000;
+        this.retryAt = Date.now() + RETRY_DELAY_MS;
       }
       this.disconnect();
     });
-    socket.addEventListener("error", () => {
-      if (this.socket === socket) this.disconnect();
+    socket.addEventListener('error', () => {
+      if (this.socket === socket) {
+        this.disconnect();
+      }
     });
   }
 
@@ -117,18 +139,24 @@ export class ResourceGateway {
     clearTimeout(this.heartbeat);
     this.heartbeat = null;
     this.awaitingAck = false;
+    this.ready = false;
     const socket = this.socket;
     this.socket = null;
-    if (socket?.readyState === WebSocket.OPEN) socket.close(4000, "Reconnect");
+    if (socket?.readyState === WebSocket.OPEN) {
+      socket.close(4000, 'Reconnect');
+    }
   }
 
   send(op, data) {
-    this.socket.send(JSON.stringify({ op, d: data }));
+    this.socket.send(JSON.stringify({op, d: data}));
   }
 
   scheduleHeartbeat(interval, delay) {
     this.heartbeat = setTimeout(() => {
-      if (!this.socket) return;
+      if (this.socket?.readyState !== WebSocket.OPEN) {
+        this.disconnect();
+        return;
+      }
       if (this.awaitingAck) {
         this.disconnect();
         return;
@@ -144,7 +172,9 @@ export class ResourceGateway {
   }
 
   handle(packet) {
-    if (packet.s !== null && packet.s !== undefined) this.sequence = packet.s;
+    if (packet.s !== null && packet.s !== undefined) {
+      this.sequence = packet.s;
+    }
     switch (packet.op) {
       case 10: {
         const interval = packet.d.heartbeat_interval;
@@ -160,7 +190,7 @@ export class ResourceGateway {
           this.send(2, {
             token,
             intents: INTENTS,
-            properties: { os: "linux", browser: "gizmo", device: "gizmo" },
+            properties: {os: 'linux', browser: 'gizmo', device: 'gizmo'},
           });
         }
         break;
@@ -184,27 +214,32 @@ export class ResourceGateway {
       case 0:
         this.dispatch(packet.t, packet.d);
         break;
+      default:
+        // Other gateway opcodes are unrelated to resource saving.
+        break;
     }
   }
 
   dispatch(type, data) {
-    if (type === "READY") {
+    if (type === 'READY') {
       this.botId = data.user.id;
-      this.session = { id: data.session_id, url: data.resume_gateway_url };
-      console.log("Resource gateway ready");
-    } else if (type === "RESUMED") {
-      console.log("Resource gateway resumed");
+      this.session = {id: data.session_id, url: data.resume_gateway_url};
+      this.ready = true;
+      console.log('Resource gateway ready');
+    } else if (type === 'RESUMED') {
+      this.ready = true;
+      console.log('Resource gateway resumed');
     } else if (
-      type === "MESSAGE_CREATE" &&
+      type === 'MESSAGE_CREATE' &&
       data.guild_id &&
       !data.author?.bot &&
       this.botId &&
       isResourceMention(data, this.botId)
     ) {
       this.ctx.waitUntil(
-        this.saveMessage(data).catch((error) =>
-          console.error("Resource mention failed:", error.name),
-        ),
+          this.saveMessage(data).catch((error) =>
+            console.error('Resource mention failed:', error.name),
+          ),
       );
     }
   }
@@ -213,12 +248,12 @@ export class ResourceGateway {
     const reference = message.message_reference;
     const getReference = reference?.message_id
       ? async () =>
-          message.referenced_message ||
+        message.referenced_message ||
           discord(
-            this.env,
-            "/channels/" +
+              this.env,
+              '/channels/' +
               reference.channel_id +
-              "/messages/" +
+              '/messages/' +
               reference.message_id,
           )
       : null;
@@ -226,26 +261,26 @@ export class ResourceGateway {
     try {
       content = await this.enqueue(async () => {
         const state = await this.notebookState(
-          message.guild_id,
-          message.author.id,
+            message.guild_id,
+            message.author.id,
         );
         return saveMentionedResources(
-          state,
-          message.guild_id,
-          message.author.id,
-          message,
-          getReference,
+            state,
+            message.guild_id,
+            message.author.id,
+            message,
+            getReference,
         );
       });
     } catch (error) {
-      console.error("Resource mention:", error.name);
-      content =
-        "Could not save the resource. Try Save Resource on the original message.";
+      console.error('Resource mention:', error.name);
+      content = 'Could not save the resource. ' +
+          'Try Save Resource on the original message.';
     }
-    await discord(this.env, "/channels/" + message.channel_id + "/messages", {
+    await discord(this.env, '/channels/' + message.channel_id + '/messages', {
       content,
-      message_reference: { message_id: message.id, fail_if_not_exists: false },
-      allowed_mentions: { parse: [], replied_user: false },
+      message_reference: {message_id: message.id, fail_if_not_exists: false},
+      allowed_mentions: {parse: [], replied_user: false},
     });
   }
 }

@@ -13,7 +13,7 @@ function marker(change) {
 }
 
 function readMarker(pr) {
-  const match = /<!-- (?:gizmo|nira):(.*?) -->/.exec(pr.body || '');
+  const match = /<!-- (?:gizmo|nira):(.*?) -->/.exec(pr?.body || '');
   if (!match) {
     return null;
   }
@@ -29,6 +29,13 @@ function readMarker(pr) {
     // Ignore malformed metadata in historical pull requests.
   }
   return null;
+}
+
+/** Matches requests created before and after the bot was renamed. */
+function matchesChange(pr, change) {
+  const previous = readMarker(pr);
+  return previous !== null && previous.add === change.add &&
+      JSON.stringify(previous.remove) === JSON.stringify(change.remove);
 }
 
 function ownedLinks(pulls) {
@@ -106,7 +113,8 @@ export async function sync(thread, tagsChanged = false, addOnly = false) {
   const ref = await repo(`/git/ref/heads/${config.baseBranch}`);
   const baseSha = ref.object.sha;
   const listed = new Map();
-  const candidates = [link, optOut, ...(addOnly || (allowed && !link) ? [] : owned)];
+  const previousLinks = addOnly || (allowed && !link) ? [] : owned;
+  const candidates = [link, optOut, ...previousLinks];
   for (const url of candidates.filter(Boolean)) {
     const key = norm(url);
     if (!listed.has(key)) {
@@ -117,7 +125,7 @@ export async function sync(thread, tagsChanged = false, addOnly = false) {
     return;
   }
   // Preserve existing listings while an allowed post has an invalid link.
-  const remove = addOnly || (allowed && !link) ? [] : owned.filter((url) =>
+  const remove = previousLinks.filter((url) =>
     (!link || norm(url) !== norm(link)) && listed.get(norm(url)));
   if (optOut && listed.get(norm(optOut)) &&
       !remove.some((url) => norm(url) === norm(optOut))) {
@@ -163,7 +171,7 @@ export async function sync(thread, tagsChanged = false, addOnly = false) {
   // Respect a moderator's rejection until the member changes tags.
   const last = pulls[0];
   if (!addOnly && !tagsChanged && last?.state === 'closed' && !last.merged_at &&
-      !last.body?.includes(BOT_CLOSED) && last.body?.includes(metadata)) {
+      !last.body?.includes(BOT_CLOSED) && matchesChange(last, change)) {
     return;
   }
 
@@ -171,7 +179,7 @@ export async function sync(thread, tagsChanged = false, addOnly = false) {
   if (add) {
     files.push(projectFile(add, true, thread.id));
   }
-  if (open?.body?.includes(metadata) &&
+  if (matchesChange(open, change) &&
       await branchHasRecords(files, open.head.sha)) {
     return;
   }
