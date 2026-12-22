@@ -15,7 +15,6 @@
     "discord.js": "^14.16.0"
   },
   "devDependencies": {
-    "@stylistic/eslint-plugin": "^5.10.0",
     "eslint": "^10.17.0",
     "globals": "^16.5.0",
     "wrangler": "^4.173.1"

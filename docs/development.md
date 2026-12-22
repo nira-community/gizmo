@@ -86,7 +86,7 @@ npm run lint
 npm test
 ```
 
-To apply automatic formatting fixes:
+To apply available lint fixes:
 
 ```sh
 npm run lint:fix
@@ -100,15 +100,13 @@ npx wrangler deploy --dry-run
 
 ## JavaScript style
 
-Gizmo follows the [Google JavaScript Style Guide](https://google.github.io/styleguide/jsguide.html)
-for its JavaScript ES modules. Use two-space indentation, single quotes,
-semicolons, braces for control structures, and trailing commas in multiline
-literals. Prefer descriptive names, `const` where possible and early returns
-when they make the logic clearer. Wrap code at 80 columns, with exceptions
-for long imports and URLs when appropriate.
+Gizmo uses the [Google JavaScript Style Guide](https://google.github.io/styleguide/jsguide.html)
+as a reference for readable code. Prefer descriptive names, `const` where
+possible and clear control flow. Add comments when behavior needs explaining.
 
-ESLint checks the formatting and common mistakes. Add comments to explain
-non-obvious behavior, especially when dealing with APIs or stored data.
+ESLint checks for common code mistakes. Formatting is flexible so contributors
+can use their editor's formatter and save settings. The repository includes
+optional Prettier preferences for consistent formatting.
 
 ## Before opening a pull request
 
