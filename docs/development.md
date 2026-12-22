@@ -9,12 +9,43 @@ to Gizmo.
 | --- | --- |
 | `src/index.js` | Starts the local discord.js bot. |
 | `src/core/` | Shared configuration, Discord and GitHub APIs, command registration and website records. |
-| `src/features/resources/` | Personal notebook commands, link handling and local storage. |
-| `src/features/preview/` | Project preview synchronization. |
-| `src/features/ricelands/` | Screenshot submissions and image handling. |
+| `src/features/` | Contains all bot features, organized by feature. |
 | `cloudflare/` | Worker entry point, interaction handling, gateway and scheduled jobs. |
+| `docs/` | Usage, setup and development guides. |
+| `test/` | Automated regression tests. |
 | `wrangler.jsonc` | Production Worker configuration and storage bindings. |
 | `eslint.config.js` | JavaScript style and code quality checks. |
+
+### Feature files
+
+Each feature lives in its own directory under `src/features/`. The shared
+[`src/features/index.js`](../src/features/index.js) file registers forum
+features and helps identify their Discord posts and GitHub pull requests.
+
+#### Resource notebook (`src/features/resources/`)
+
+| File | Purpose |
+| --- | --- |
+| [`index.js`](../src/features/resources/index.js) | Defines notebook commands, extracts links, and handles saving, listing, and removing resources. |
+| [`gateway.js`](../src/features/resources/gateway.js) | Handles slash commands, message menus and tagged replies in the local bot. Saves notebooks to local JSON files. |
+
+#### Project previews (`src/features/preview/`)
+
+| File | Purpose |
+| --- | --- |
+| [`index.js`](../src/features/preview/index.js) | Registers the project preview feature with its Discord forum and GitHub branch prefix. |
+| [`list.js`](../src/features/preview/list.js) | Finds and normalizes GitHub links from Discord messages. |
+| [`records.js`](../src/features/preview/records.js) | Reads and creates website JSON records for projects. |
+| [`sync.js`](../src/features/preview/sync.js) | Checks project posts and tags, then creates, updates, or closes GitHub pull requests. |
+
+#### Ricelands (`src/features/ricelands/`)
+
+| File | Purpose |
+| --- | --- |
+| [`index.js`](../src/features/ricelands/index.js) | Registers the Ricelands feature with its Discord forum and GitHub branch prefix. |
+| [`image.js`](../src/features/ricelands/image.js) | Validates screenshot attachments, downloads eligible images, and uploads them to GitHub. |
+| [`records.js`](../src/features/ricelands/records.js) | Reads and creates website JSON records for Ricelands posts. |
+| [`sync.js`](../src/features/ricelands/sync.js) | Checks posts, screenshots, tags and attribution, then manages pull requests for the website. |
 
 ## How Gizmo works
 

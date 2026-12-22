@@ -5,13 +5,13 @@ resources and share community creations on the website.
 
 ## What Gizmo does
 
-- **Resource notebook** — Save links from any Discord channel and organize your
+- **Resource notebook.** Save links from any Discord channel and organize your
   own private reading list.
-- **Project previews** — Submit GitHub projects for moderator review before they
+- **Project previews.** Submit GitHub projects for moderator review before they
   appear on the community website.
-- **Ricelands** — Submit desktop customization screenshots with attribution for
+- **Ricelands.** Submit desktop customization screenshots with attribution for
   moderator review.
-- **Forum refresh** — Let the server owner check for missing website entries.
+- **Forum refresh.** Let the server owner check for missing website entries.
 
 ## Documentation
 

@@ -39,9 +39,9 @@ Gizmo uses a GitHub App to open website pull requests for moderator review.
 
 1. Create a GitHub App in your GitHub organization's developer settings.
 2. Grant these repository permissions:
-   - **Contents** — Read and write.
-   - **Pull requests** — Read and write.
-   - **Metadata** — Read-only (automatically included).
+   - **Contents** (read and write).
+   - **Pull requests** (read and write).
+   - **Metadata** (read-only, automatically included).
 3. Generate and download a private key. Save it as `app-key.pem` in your
    local project directory.
 4. Install the GitHub App on your website repository and copy the App ID.

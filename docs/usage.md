@@ -8,11 +8,11 @@ and respond in your server.
 
 Choose whichever method is most convenient.
 
-1. **Slash command** — Run `/resource add` and enter a link. You can also give
+1. **Slash command.** Run `/resource add` and enter a link. You can also give
    the link a custom title.
-2. **Reply with a mention** — Reply to a message that contains a resource and
+2. **Reply with a mention.** Reply to a message that contains a resource and
    type `@Gizmo`. Gizmo saves the referenced links to your personal notebook.
-3. **Message menu** — Right-click or long-press a message, open **Apps**, and
+3. **Message menu.** Right-click or long-press a message, open **Apps**, and
    choose **Save Resource**.
 
 For example, if a member shares a GitHub tutorial, reply with `@Gizmo` to save
