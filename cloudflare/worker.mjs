@@ -1,7 +1,7 @@
 import {configureEnvironment} from '../src/core/config.js';
 import {discord, wrapPost} from '../src/core/discord-api.js';
 import {handleInteraction, runRefresh} from './refresh.mjs';
-import {deliverReminders} from '../src/features/resources/index.js';
+export {ResourceGateway} from './resource-gateway.mjs';
 
 const POSTS_PER_RUN = 2;
 
@@ -105,12 +105,11 @@ export default {
   async scheduled(event, env) {
     configureEnvironment(env);
     try {
-      await deliverReminders(env.STATE, async (user, content) => {
-        const channel = await discord(env, '/users/@me/channels', {recipient_id: user});
-        await discord(env, `/channels/${channel.id}/messages`, {content, allowed_mentions: {parse: []}});
-      });
+      const gateway = env.RESOURCE_GATEWAY.get(env.RESOURCE_GATEWAY.idFromName('discord'));
+      const response = await gateway.fetch('https://gateway.internal/connect');
+      if (!response.ok) console.error('Resource gateway startup:', response.status);
     } catch (error) {
-      console.error('Resource reminders:', error.message);
+      console.error('Resource gateway startup:', error.name);
     }
     await run(env);
   },

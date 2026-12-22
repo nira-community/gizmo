@@ -7,6 +7,10 @@
   "kv_namespaces": [
     { "binding": "STATE", "id": "5fc277aaa7c24f48bb16a3ce3864f5dd" },
   ],
+  "durable_objects": {
+    "bindings": [{ "name": "RESOURCE_GATEWAY", "class_name": "ResourceGateway" }],
+  },
+  "migrations": [{ "tag": "resource-gateway-v1", "new_sqlite_classes": ["ResourceGateway"] }],
   "observability": { "enabled": true },
   // Fill these in. Secrets are added separately, never here.
   "vars": {

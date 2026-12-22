@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { Events, MessageFlags } from "discord.js";
 import {
   RESOURCE_COMMAND, SAVE_RESOURCE_COMMAND, handleResource,
-  linksFromMessage, saveResources, deliverReminders,
+  linksFromMessage, saveResources, isResourceMention, saveMentionedResources,
 } from "./index.js";
 
 const directory = resolve(".resource-notebooks");
@@ -83,14 +83,11 @@ export function registerResourceGateway(client) {
 
   client.on(Events.MessageCreate, async (message) => {
     if (!message.inGuild() || message.author.bot) return;
-    const match = message.content.match(/^<@!?(\d+)>\s+save(?:\s|$)/i);
-    if (match?.[1] !== client.user.id) return;
+    if (!isResourceMention(message, client.user.id)) return;
     try {
-      const links = linksFromMessage(message);
-      if (message.reference?.messageId) {
-        links.push(...linksFromMessage(await message.fetchReference()));
-      }
-      const result = await enqueue(() => saveResources(state, message.guildId, message.author.id, links));
+      const getReference = message.reference?.messageId ? () => message.fetchReference() : null;
+      const result = await enqueue(() => saveMentionedResources(state, message.guildId,
+        message.author.id, message, getReference));
       await message.reply({ content: result, allowedMentions: { repliedUser: false, parse: [] } });
     } catch (error) {
       console.error("Resource message:", error.name);
@@ -99,12 +96,4 @@ export function registerResourceGateway(client) {
     }
   });
 
-  client.once(Events.ClientReady, () => {
-    const sweep = () => enqueue(() => deliverReminders(state, async (id, content) => {
-      const user = await client.users.fetch(id);
-      await user.send({ content, allowedMentions: { parse: [] } });
-    })).catch(() => {});
-    sweep();
-    setInterval(sweep, 60000);
-  });
 }

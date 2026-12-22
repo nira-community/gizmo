@@ -20,14 +20,8 @@ export const RESOURCE_COMMAND = {
     sub("list", "List your saved resources", [
       { ...option("page", "Page number", 4, false), min_value: 1 },
     ]),
-    sub("done", "Mark a resource completed", [idOption]),
-    sub("hold", "Move a resource back to pending", [idOption]),
     sub("remove", "Remove a resource", [idOption]),
-    sub("remind", "Get a reminder by direct message", [
-      idOption,
-      { ...option("minutes", "Minutes until the reminder", 4), min_value: 1, max_value: 525600 },
-    ]),
-    sub("clear", "Remove all completed resources"),
+    sub("clear", "Clear your resource notebook", [option("confirm", "Confirm removal of every saved resource", 5)]),
   ],
 };
 
@@ -35,7 +29,7 @@ export const SAVE_RESOURCE_COMMAND = { name: "Save Resource", type: 3 };
 export const RESOURCE_COMMANDS = [RESOURCE_COMMAND, SAVE_RESOURCE_COMMAND];
 
 const PREFIX = "resource:";
-const notebook = (guild, user) => PREFIX + guild + ":" + user + ":";
+export const notebookPrefix = (guild, user) => PREFIX + guild + ":" + user + ":";
 const resourceId = (url) => createHash("sha256").update(url).digest("hex").slice(0, 12);
 const cleanTitle = (title) => title.replace(/[\r\n\t]/g, " ").trim().slice(0, 80);
 const escapeTitle = (title) => title.replace(/[\\\x60*_{}\[\]()<>~|]/g, "\\$&");
@@ -77,7 +71,17 @@ export function linksFromMessage(message) {
   return [...links].map(([url, title]) => ({ url, title }));
 }
 
-async function listKeys(state, prefix) {
+export function isResourceMention(message, botId) {
+  return new RegExp("<@!?" + botId + ">", "i").test(message.content || "");
+}
+
+export async function saveMentionedResources(state, guild, author, message, getReference) {
+  const links = linksFromMessage(message);
+  if (getReference) links.push(...linksFromMessage(await getReference()));
+  return saveResources(state, guild, author, links);
+}
+
+export async function listKeys(state, prefix) {
   const keys = [];
   let cursor;
   do {
@@ -89,14 +93,8 @@ async function listKeys(state, prefix) {
   return keys;
 }
 
-async function putResource(state, key, resource) {
-  await state.put(key, JSON.stringify(resource), {
-    metadata: { remindAt: resource.remindAt || null },
-  });
-}
-
 export async function saveResources(state, guild, user, links) {
-  const prefix = notebook(guild, user);
+  const prefix = notebookPrefix(guild, user);
   let added = 0;
   let duplicates = 0;
   for (const link of links) {
@@ -108,10 +106,10 @@ export async function saveResources(state, guild, user, links) {
       duplicates++;
       continue;
     }
-    await putResource(state, key, {
+    await state.put(key, JSON.stringify({
       id, url, title: cleanTitle(link.title || "") || defaultTitle(url),
-      done: false, savedAt: Date.now(), remindAt: null,
-    });
+      savedAt: Date.now(),
+    }));
     added++;
   }
   if (!added && !duplicates) return "No valid HTTP or HTTPS resource links found.";
@@ -125,34 +123,34 @@ function resourceLink(resource) {
 }
 
 export async function handleResource(state, guild, user, action, options = {}) {
-  const prefix = notebook(guild, user);
+  const prefix = notebookPrefix(guild, user);
   if (action === "add") {
     return { content: await saveResources(state, guild, user, [{ url: options.link?.trim(), title: options.title }]) };
   }
   if (action === "list" || action === "clear") {
+    if (action === "clear" && options.confirm !== true) {
+      return { content: "Your notebook was kept. Set confirm to true to clear it." };
+    }
     const keys = await listKeys(state, prefix);
+    if (action === "clear") {
+      await Promise.all(keys.map(({ name }) => state.delete(name)));
+      return { content: "Cleared " + keys.length + " saved resource(s)." };
+    }
     const resources = (await Promise.all(keys.map(async ({ name }) => state.get(name, "json"))))
       .filter(Boolean)
-      .sort((a, b) => Number(a.done) - Number(b.done) || a.savedAt - b.savedAt);
-    if (action === "clear") {
-      const completed = resources.filter((resource) => resource.done);
-      await Promise.all(completed.map(({ id }) => state.delete(prefix + id)));
-      return { content: "Cleared " + completed.length + " completed resource(s)." };
-    }
+      .sort((a, b) => a.savedAt - b.savedAt);
     if (!resources.length) return { content: "Your notebook is empty. Use /resource add or Save Resource on a message." };
     const pageSize = 5;
     const pages = Math.ceil(resources.length / pageSize);
     const page = Math.max(1, Math.min(options.page || 1, pages));
-    const pending = resources.filter((resource) => !resource.done).length;
     return { embeds: [{
       title: "📓 Your Resource Notebook",
       color: 0x5865f2,
-      fields: resources.slice((page - 1) * pageSize, page * pageSize).map((resource) => ({
-        name: (resource.done ? "✅ Completed" : "⏳ Pending") + " · " + resource.id,
-        value: resourceLink(resource) + (resource.remindAt ? "\nReminder <t:" + Math.floor(resource.remindAt / 1000) + ":R>" : "") +
-          (resource.reminderFailed ? "\nReminder could not be delivered by DM." : ""),
+      fields: resources.slice((page - 1) * pageSize, page * pageSize).map((resource, index) => ({
+        name: String((page - 1) * pageSize + index + 1) + ". ID: " + resource.id,
+        value: resourceLink(resource),
       })),
-      footer: { text: pending + " pending · " + (resources.length - pending) + " completed · Page " + page + "/" + pages },
+      footer: { text: resources.length + " saved · Page " + page + "/" + pages },
     }] };
   }
   if (!/^[a-f0-9]{12}$/.test(options.id || "")) {
@@ -165,47 +163,5 @@ export async function handleResource(state, guild, user, action, options = {}) {
     await state.delete(key);
     return { content: "Removed the resource from your notebook." };
   }
-  if (action === "done" || action === "hold") {
-    resource.done = action === "done";
-    if (resource.done) {
-      resource.remindAt = null;
-      resource.reminderFailed = false;
-    }
-    await putResource(state, key, resource);
-    return { content: resource.done ? "Marked as completed." : "Moved back to pending." };
-  }
-  if (action === "remind") {
-    if (resource.done) return { content: "Move this resource back to pending first with /resource hold." };
-    if (!Number.isInteger(options.minutes) || options.minutes < 1 || options.minutes > 525600) {
-      return { content: "Choose a reminder between 1 and 525600 minutes." };
-    }
-    resource.remindAt = Date.now() + options.minutes * 60000;
-    resource.reminderFailed = false;
-    await putResource(state, key, resource);
-    return { content: "Reminder set for <t:" + Math.floor(resource.remindAt / 1000) + ":F>." };
-  }
   return { content: "Unknown resource command." };
-}
-
-export async function deliverReminders(state, send) {
-  for (const { name, metadata } of await listKeys(state, PREFIX)) {
-    if (!metadata?.remindAt || metadata.remindAt > Date.now()) continue;
-    const resource = await state.get(name, "json");
-    if (!resource || resource.done || !resource.remindAt || resource.remindAt > Date.now()) continue;
-    const user = name.split(":")[2];
-    let failed = false;
-    try {
-      await send(user, "🔔 Resource reminder: " + resourceLink(resource));
-    } catch (error) {
-      console.error("Resource reminder:", error.status || error.code || error.name);
-      if (error.status !== 403 && error.code !== 50007) continue;
-      failed = true;
-    }
-    const latest = await state.get(name, "json");
-    if (latest && latest.remindAt === resource.remindAt) {
-      latest.remindAt = null;
-      latest.reminderFailed = failed;
-      await putResource(state, name, latest);
-    }
-  }
 }

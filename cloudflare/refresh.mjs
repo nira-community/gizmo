@@ -1,7 +1,7 @@
 import { createPublicKey, verify } from "node:crypto";
 import { discord, wrapPost } from "../src/core/discord-api.js";
 import { REFRESH_COMMAND, selectedFeatures } from "../src/core/refresh.js";
-import { RESOURCE_COMMAND, SAVE_RESOURCE_COMMAND, handleResource, linksFromMessage, saveResources } from "../src/features/resources/index.js";
+import { RESOURCE_COMMAND, SAVE_RESOURCE_COMMAND, linksFromMessage } from "../src/features/resources/index.js";
 
 const JOB_PREFIX = "refresh:job:";
 const EPHEMERAL = 64;
@@ -92,13 +92,21 @@ export async function handleInteraction(request, env, ctx) {
 async function resourceInteraction(interaction, env) {
   const { guild_id: guild, member, data } = interaction;
   const user = member.user.id;
+  let payload;
   if (data.name === SAVE_RESOURCE_COMMAND.name) {
     const message = data.resolved?.messages?.[data.target_id];
-    return { content: await saveResources(env.STATE, guild, user, linksFromMessage(message || {})) };
+    payload = { guild, user, action: "save", links: linksFromMessage(message || {}) };
+  } else {
+    const sub = data.options?.[0];
+    const options = Object.fromEntries(sub?.options?.map(({ name, value }) => [name, value]) || []);
+    payload = { guild, user, action: sub?.name, options };
   }
-  const sub = data.options?.[0];
-  const options = Object.fromEntries(sub?.options?.map(({ name, value }) => [name, value]) || []);
-  return handleResource(env.STATE, guild, user, sub?.name, options);
+  const gateway = env.RESOURCE_GATEWAY.get(env.RESOURCE_GATEWAY.idFromName('discord'));
+  const response = await gateway.fetch('https://gateway.internal/notebook', {
+    method: 'POST', body: JSON.stringify(payload), headers: {'Content-Type': 'application/json'},
+  });
+  if (!response.ok) throw new Error('Resource notebook request failed');
+  return response.json();
 }
 
 async function editInteractionReply(interaction, result) {
