@@ -33,16 +33,16 @@ async function createToken() {
   const claims = encode({iat: now - 60, exp: now + 540, iss: config.appId});
   const data = `${header}.${claims}`;
   const signature = sign(
-      'RSA-SHA256',
-      Buffer.from(data),
-      config.appKey,
+    'RSA-SHA256',
+    Buffer.from(data),
+    config.appKey,
   ).toString('base64url');
   const jwt = `${data}.${signature}`;
   const {id} = await request(`/repos/${config.repo}/installation`, jwt);
   const result = await request(
-      `/app/installations/${id}/access_tokens`,
-      jwt,
-      'POST',
+    `/app/installations/${id}/access_tokens`,
+    jwt,
+    'POST',
   );
   cachedToken = {value: result.token, expires: Date.parse(result.expires_at)};
   return cachedToken.value;

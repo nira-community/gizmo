@@ -15,9 +15,10 @@ export async function discord(env, path, body) {
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!response.ok) {
-    const message = response.status === 401 ?
-      'Discord rejected DISCORD_TOKEN (401). Check the deployed bot token.' :
-      `Discord ${path}: ${response.status}`;
+    const message =
+      response.status === 401
+        ? 'Discord rejected DISCORD_TOKEN (401). Check the deployed bot token.'
+        : `Discord ${path}: ${response.status}`;
     throw Object.assign(new Error(message), {status: response.status});
   }
   return response.json();
@@ -38,8 +39,11 @@ export function wrapPost(env, post, forum, botId) {
     client: {user: {id: botId}},
     messages: {fetch: () => discord(env, `${path}?limit=50`)},
     fetchStarterMessage: () => discord(env, `${path}/${post.id}`),
-    send: ({content, flags, allowedMentions}) => discord(env, path, {
-      content, flags, allowed_mentions: allowedMentions,
-    }),
+    send: ({content, flags, allowedMentions}) =>
+      discord(env, path, {
+        content,
+        flags,
+        allowed_mentions: allowedMentions,
+      }),
   };
 }

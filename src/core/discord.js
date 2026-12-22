@@ -12,7 +12,7 @@ const SWEEP_INTERVAL_MS = 5 * 60_000;
 export function registerFeatures(client) {
   registerResourceGateway(client);
   const byForum = new Map(
-      features.map((feature) => [feature.forumId, feature]),
+    features.map((feature) => [feature.forumId, feature]),
   );
   let queue = Promise.resolve();
   let sweeping = false;
@@ -24,10 +24,10 @@ export function registerFeatures(client) {
       return;
     }
     queue = queue
-        .then(() => feature.sync(thread, tagsChanged))
-        .catch((error) => {
-          console.error(feature.name, thread.id, error.message);
-        });
+      .then(() => feature.sync(thread, tagsChanged))
+      .catch((error) => {
+        console.error(feature.name, thread.id, error.message);
+      });
   }
 
   client.on(Events.ThreadCreate, (thread) => {
@@ -120,7 +120,7 @@ export function registerFeatures(client) {
         }
       }
       await interaction.editReply(
-          `Refresh finished: ${checked} posts checked, ` +
+        `Refresh finished: ${checked} posts checked, ` +
           `${created} pull requests created, ${failed} errors.`,
       );
     } catch (error) {
@@ -187,15 +187,15 @@ export function registerFeatures(client) {
       }
       for (const id of guilds) {
         await client.rest.post(
-            Routes.applicationGuildCommands(client.user.id, id),
-            {body: REFRESH_COMMAND},
+          Routes.applicationGuildCommands(client.user.id, id),
+          {body: REFRESH_COMMAND},
         );
       }
       for (const id of client.guilds.cache.keys()) {
         for (const command of RESOURCE_COMMANDS) {
           await client.rest.post(
-              Routes.applicationGuildCommands(client.user.id, id),
-              {body: command},
+            Routes.applicationGuildCommands(client.user.id, id),
+            {body: command},
           );
         }
       }

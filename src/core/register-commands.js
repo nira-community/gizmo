@@ -4,8 +4,9 @@ import {RESOURCE_COMMANDS} from '../features/resources/index.js';
 
 const env = process.env;
 const application = await discord(env, '/oauth2/applications/@me');
-const forumIds = [env.FORUM_CHANNEL_ID, env.RICELANDS_FORUM_CHANNEL_ID]
-    .filter(Boolean);
+const forumIds = [env.FORUM_CHANNEL_ID, env.RICELANDS_FORUM_CHANNEL_ID].filter(
+  Boolean,
+);
 const guilds = new Set();
 for (const id of forumIds) {
   const forum = await discord(env, `/channels/${id}`);
