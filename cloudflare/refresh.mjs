@@ -1,7 +1,11 @@
 import { createPublicKey, verify } from "node:crypto";
 import { discord, wrapPost } from "../src/core/discord-api.js";
 import { REFRESH_COMMAND, selectedFeatures } from "../src/core/refresh.js";
-import { RESOURCE_COMMAND, SAVE_RESOURCE_COMMAND, linksFromMessage } from "../src/features/resources/index.js";
+import {
+  RESOURCE_COMMAND,
+  SAVE_RESOURCE_COMMAND,
+  linksFromMessage,
+} from "../src/features/resources/index.js";
 
 const JOB_PREFIX = "refresh:job:";
 const EPHEMERAL = 64;
@@ -58,14 +62,22 @@ export async function handleInteraction(request, env, ctx) {
   if (interaction.type === 1) {
     return Response.json({ type: 1 });
   }
-  if (interaction.type === 2 && [RESOURCE_COMMAND.name, SAVE_RESOURCE_COMMAND.name].includes(interaction.data?.name)) {
-    if (!interaction.guild_id || !interaction.member?.user?.id) return reply("Use this command in a server.");
-    ctx.waitUntil(resourceInteraction(interaction, env)
-      .catch((error) => {
-        console.error("Resource command:", error.name);
-        return { content: "Could not update your notebook. Try again." };
-      })
-      .then((result) => editInteractionReply(interaction, result)));
+  if (
+    interaction.type === 2 &&
+    [RESOURCE_COMMAND.name, SAVE_RESOURCE_COMMAND.name].includes(
+      interaction.data?.name,
+    )
+  ) {
+    if (!interaction.guild_id || !interaction.member?.user?.id)
+      return reply("Use this command in a server.");
+    ctx.waitUntil(
+      resourceInteraction(interaction, env)
+        .catch((error) => {
+          console.error("Resource command:", error.name);
+          return { content: "Could not update your notebook. Try again." };
+        })
+        .then((result) => editInteractionReply(interaction, result)),
+    );
     return Response.json({ type: 5, data: { flags: EPHEMERAL } });
   }
   if (
@@ -95,29 +107,43 @@ async function resourceInteraction(interaction, env) {
   let payload;
   if (data.name === SAVE_RESOURCE_COMMAND.name) {
     const message = data.resolved?.messages?.[data.target_id];
-    payload = { guild, user, action: "save", links: linksFromMessage(message || {}) };
+    payload = {
+      guild,
+      user,
+      action: "save",
+      links: linksFromMessage(message || {}),
+    };
   } else {
     const sub = data.options?.[0];
-    const options = Object.fromEntries(sub?.options?.map(({ name, value }) => [name, value]) || []);
+    const options = Object.fromEntries(
+      sub?.options?.map(({ name, value }) => [name, value]) || [],
+    );
     payload = { guild, user, action: sub?.name, options };
   }
-  const gateway = env.RESOURCE_GATEWAY.get(env.RESOURCE_GATEWAY.idFromName('discord'));
-  const response = await gateway.fetch('https://gateway.internal/notebook', {
-    method: 'POST', body: JSON.stringify(payload), headers: {'Content-Type': 'application/json'},
+  const gateway = env.RESOURCE_GATEWAY.get(
+    env.RESOURCE_GATEWAY.idFromName("discord"),
+  );
+  const response = await gateway.fetch("https://gateway.internal/notebook", {
+    method: "POST",
+    body: JSON.stringify(payload),
+    headers: { "Content-Type": "application/json" },
   });
-  if (!response.ok) throw new Error('Resource notebook request failed');
+  if (!response.ok) throw new Error("Resource notebook request failed");
   return response.json();
 }
 
 async function editInteractionReply(interaction, result) {
   const path = `/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`;
   const response = await fetch(`https://discord.com/api/v10${path}`, {
-    method: 'PATCH',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({...(typeof result === "string" ? {content: result} : result), allowed_mentions: {parse: []}}),
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...(typeof result === "string" ? { content: result } : result),
+      allowed_mentions: { parse: [] },
+    }),
   });
   if (!response.ok) {
-    console.error('Interaction reply failed:', response.status);
+    console.error("Interaction reply failed:", response.status);
   }
 }
 

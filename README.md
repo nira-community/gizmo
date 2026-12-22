@@ -1,2 +1,3 @@
-# nira-bot
-An utility discord bot for nira
+# Gizmo
+
+A Discord utility bot for the Nira community.

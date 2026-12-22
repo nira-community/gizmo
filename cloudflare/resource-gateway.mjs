@@ -1,6 +1,11 @@
 import { discord } from "../src/core/discord-api.js";
 import {
-  handleResource, isResourceMention, listKeys, notebookPrefix, saveMentionedResources, saveResources,
+  handleResource,
+  isResourceMention,
+  listKeys,
+  notebookPrefix,
+  saveMentionedResources,
+  saveResources,
 } from "../src/features/resources/index.js";
 
 const GATEWAY = "wss://gateway.discord.gg";
@@ -26,14 +31,19 @@ export class ResourceGateway {
       const { guild, user, action, options, links } = await request.json();
       const result = await this.enqueue(async () => {
         const state = await this.notebookState(guild, user);
-        return action === "save" ? { content: await saveResources(state, guild, user, links) } :
-          handleResource(state, guild, user, action, options);
+        return action === "save"
+          ? { content: await saveResources(state, guild, user, links) }
+          : handleResource(state, guild, user, action, options);
       });
       return Response.json(result);
     }
-    if (this.socket && Date.now() - this.lastActivity > 120000) this.disconnect();
+    if (this.socket && Date.now() - this.lastActivity > 120000)
+      this.disconnect();
     if (!this.socket && Date.now() >= this.retryAt) this.connect();
-    return Response.json({ connected: Boolean(this.socket), ready: Boolean(this.botId && this.session) });
+    return Response.json({
+      connected: Boolean(this.socket),
+      ready: Boolean(this.botId && this.session),
+    });
   }
 
   enqueue(task) {
@@ -46,7 +56,7 @@ export class ResourceGateway {
     const storage = this.ctx.storage;
     const prefix = notebookPrefix(guild, user);
     const marker = "migrated:" + prefix;
-    if (!await storage.get(marker)) {
+    if (!(await storage.get(marker))) {
       const keys = await listKeys(this.env.STATE, prefix);
       for (const { name } of keys) {
         const resource = await this.env.STATE.get(name, "json");
@@ -59,7 +69,9 @@ export class ResourceGateway {
       put: (key, value) => storage.put(key, JSON.parse(value)),
       delete: (key) => storage.delete(key),
       list: async ({ prefix }) => ({
-        keys: [...(await storage.list({ prefix })).keys()].map((name) => ({ name })),
+        keys: [...(await storage.list({ prefix })).keys()].map((name) => ({
+          name,
+        })),
         list_complete: true,
       }),
     };
@@ -85,7 +97,9 @@ export class ResourceGateway {
     socket.addEventListener("close", (event) => {
       if (this.socket !== socket) return;
       console.log("Resource gateway disconnected:", event.code);
-      if ([4004, 4007, 4009, 4010, 4011, 4012, 4013, 4014].includes(event.code)) {
+      if (
+        [4004, 4007, 4009, 4010, 4011, 4012, 4013, 4014].includes(event.code)
+      ) {
         this.session = null;
         this.sequence = null;
       }
@@ -137,10 +151,17 @@ export class ResourceGateway {
         this.scheduleHeartbeat(interval, Math.random() * interval);
         const token = this.env.DISCORD_TOKEN.trim();
         if (this.session && this.sequence !== null) {
-          this.send(6, { token, session_id: this.session.id, seq: this.sequence });
+          this.send(6, {
+            token,
+            session_id: this.session.id,
+            seq: this.sequence,
+          });
         } else {
-          this.send(2, { token, intents: INTENTS,
-            properties: { os: "linux", browser: "nira", device: "nira" } });
+          this.send(2, {
+            token,
+            intents: INTENTS,
+            properties: { os: "linux", browser: "gizmo", device: "gizmo" },
+          });
         }
         break;
       }
@@ -173,27 +194,53 @@ export class ResourceGateway {
       console.log("Resource gateway ready");
     } else if (type === "RESUMED") {
       console.log("Resource gateway resumed");
-    } else if (type === "MESSAGE_CREATE" && data.guild_id && !data.author?.bot &&
-        this.botId && isResourceMention(data, this.botId)) {
-      this.ctx.waitUntil(this.saveMessage(data).catch((error) =>
-        console.error("Resource mention failed:", error.name)));
+    } else if (
+      type === "MESSAGE_CREATE" &&
+      data.guild_id &&
+      !data.author?.bot &&
+      this.botId &&
+      isResourceMention(data, this.botId)
+    ) {
+      this.ctx.waitUntil(
+        this.saveMessage(data).catch((error) =>
+          console.error("Resource mention failed:", error.name),
+        ),
+      );
     }
   }
 
   async saveMessage(message) {
     const reference = message.message_reference;
-    const getReference = reference?.message_id ? async () =>
-      message.referenced_message ||
-        discord(this.env, "/channels/" + reference.channel_id + "/messages/" + reference.message_id) : null;
+    const getReference = reference?.message_id
+      ? async () =>
+          message.referenced_message ||
+          discord(
+            this.env,
+            "/channels/" +
+              reference.channel_id +
+              "/messages/" +
+              reference.message_id,
+          )
+      : null;
     let content;
     try {
       content = await this.enqueue(async () => {
-        const state = await this.notebookState(message.guild_id, message.author.id);
-        return saveMentionedResources(state, message.guild_id, message.author.id, message, getReference);
+        const state = await this.notebookState(
+          message.guild_id,
+          message.author.id,
+        );
+        return saveMentionedResources(
+          state,
+          message.guild_id,
+          message.author.id,
+          message,
+          getReference,
+        );
       });
     } catch (error) {
       console.error("Resource mention:", error.name);
-      content = "Could not save the resource. Try Save Resource on the original message.";
+      content =
+        "Could not save the resource. Try Save Resource on the original message.";
     }
     await discord(this.env, "/channels/" + message.channel_id + "/messages", {
       content,

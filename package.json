@@ -1,5 +1,5 @@
 {
-  "name": "nira-preview-bot",
+  "name": "gizmo-bot",
   "private": true,
   "scripts": {
     "start": "node --env-file=.env src/index.js",

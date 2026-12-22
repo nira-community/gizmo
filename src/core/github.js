@@ -13,7 +13,7 @@ async function request(path, token, method = "GET", body) {
       Authorization: `Bearer ${token}`,
       Accept: "application/vnd.github+json",
       "Content-Type": "application/json",
-      "User-Agent": "nira-preview-bot",
+      "User-Agent": "gizmo-bot",
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });

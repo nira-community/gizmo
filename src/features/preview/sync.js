@@ -9,11 +9,11 @@ const OWNER = config.repo.split('/')[0];
 const BOT_CLOSED = '<!-- bot-closed -->';
 
 function marker(change) {
-  return `<!-- nira:${JSON.stringify(change)} -->`;
+  return `<!-- gizmo:${JSON.stringify(change)} -->`;
 }
 
 function readMarker(pr) {
-  const match = /<!-- nira:(.*?) -->/.exec(pr.body || '');
+  const match = /<!-- (?:gizmo|nira):(.*?) -->/.exec(pr.body || '');
   if (!match) {
     return null;
   }
