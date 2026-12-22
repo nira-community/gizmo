@@ -6,7 +6,7 @@ const option = (name, description, type = 3, required = true) => ({
 const sub = (name, description, options = []) => ({
   name, description, type: 1, options,
 });
-const idOption = option("id", "Resource ID from your notebook");
+const idOption = option("id", "Short resource ID from /resource list");
 
 export const RESOURCE_COMMAND = {
   name: "resource",
@@ -122,6 +122,14 @@ function resourceLink(resource) {
   return "[" + escapeTitle(resource.title) + "](<" + resource.url + ">)";
 }
 
+function shortId(id, ids) {
+  let length = 4;
+  while (length < id.length && ids.some((other) => other !== id && other.startsWith(id.slice(0, length)))) {
+    length++;
+  }
+  return id.slice(0, length);
+}
+
 export async function handleResource(state, guild, user, action, options = {}) {
   const prefix = notebookPrefix(guild, user);
   if (action === "add") {
@@ -143,24 +151,26 @@ export async function handleResource(state, guild, user, action, options = {}) {
     const pageSize = 5;
     const pages = Math.ceil(resources.length / pageSize);
     const page = Math.max(1, Math.min(options.page || 1, pages));
+    const ids = resources.map((resource) => resource.id);
     return { embeds: [{
       title: "📓 Your Resource Notebook",
       color: 0x5865f2,
       fields: resources.slice((page - 1) * pageSize, page * pageSize).map((resource, index) => ({
-        name: String((page - 1) * pageSize + index + 1) + ". ID: " + resource.id,
+        name: String((page - 1) * pageSize + index + 1) + ". ID: " + shortId(resource.id, ids),
         value: resourceLink(resource),
       })),
       footer: { text: resources.length + " saved · Page " + page + "/" + pages },
     }] };
   }
-  if (!/^[a-f0-9]{12}$/.test(options.id || "")) {
+  const id = options.id?.trim().toLowerCase() || "";
+  if (!/^[a-f0-9]{4,12}$/.test(id)) {
     return { content: "Use a resource ID from /resource list." };
   }
-  const key = prefix + options.id;
-  const resource = await state.get(key, "json");
-  if (!resource) return { content: "Resource not found in your notebook." };
   if (action === "remove") {
-    await state.delete(key);
+    const matches = await listKeys(state, prefix + id);
+    if (!matches.length) return { content: "Resource not found in your notebook." };
+    if (matches.length > 1) return { content: "That ID matches multiple resources. Use the longer ID from /resource list." };
+    await state.delete(matches[0].name);
     return { content: "Removed the resource from your notebook." };
   }
   return { content: "Unknown resource command." };
