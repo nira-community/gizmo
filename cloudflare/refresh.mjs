@@ -42,7 +42,6 @@ function validSignature(request, publicKey, body) {
   );
 }
 
-/** Verifies Discord requests before handling commands and pings. */
 export async function handleInteraction(request, env, ctx) {
   if (
     request.method !== 'POST' ||
@@ -78,7 +77,9 @@ export async function handleInteraction(request, env, ctx) {
               console.error('Resource command:', error.name);
               return {content: 'Could not update your notebook. Try again.'};
             })
-            .then((result) => editInteractionReply(interaction, result)),
+            .then((result) => editInteractionReply(interaction, result))
+            .catch((error) =>
+              console.error('Resource interaction reply failed:', error.name)),
     );
     return Response.json({type: 5, data: {flags: EPHEMERAL}});
   }

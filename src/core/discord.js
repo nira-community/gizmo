@@ -8,7 +8,6 @@ import {registerResourceGateway} from '../features/resources/gateway.js';
 
 const SWEEP_INTERVAL_MS = 5 * 60_000;
 
-/** Registers forum automation and commands on the local Discord client. */
 export function registerFeatures(client) {
   registerResourceGateway(client);
   const byForum = new Map(

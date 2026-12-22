@@ -13,7 +13,6 @@ const INTENTS = (1 << 9) | (1 << 15);
 const CONNECTION_TIMEOUT_MS = 120_000;
 const RETRY_DELAY_MS = 300_000;
 
-/** Keeps the Discord gateway and notebook storage available in one instance. */
 export class ResourceGateway {
   constructor(ctx, env) {
     this.ctx = ctx;
@@ -35,9 +34,16 @@ export class ResourceGateway {
       const {guild, user, action, options, links} = await request.json();
       const result = await this.enqueue(async () => {
         const state = await this.notebookState(guild, user);
-        return action === 'save'
-          ? {content: await saveResources(state, guild, user, links)}
-          : handleResource(state, guild, user, action, options);
+        if (action === 'save') {
+          return {content: await saveResources(state, guild, user, links)};
+        }
+        const response = await handleResource(state, guild, user, action, options);
+        if (action === 'clear' && options?.confirm === true) {
+          // Clear legacy copies of resources removed before this change.
+          const keys = await listKeys(this.env.STATE, notebookPrefix(guild, user));
+          await Promise.all(keys.map(({name}) => this.env.STATE.delete(name)));
+        }
+        return response;
       });
       return Response.json(result);
     }
@@ -60,11 +66,11 @@ export class ResourceGateway {
     return result;
   }
 
-  /** Imports a member's legacy KV data once, then uses consistent storage. */
   async notebookState(guild, user) {
     const storage = this.ctx.storage;
     const prefix = notebookPrefix(guild, user);
     const marker = 'migrated:' + prefix;
+    // Import once so removed resources cannot reappear from legacy storage.
     if (!(await storage.get(marker))) {
       const keys = await listKeys(this.env.STATE, prefix);
       for (const {name} of keys) {
@@ -78,7 +84,12 @@ export class ResourceGateway {
     return {
       get: (key) => storage.get(key),
       put: (key, value) => storage.put(key, JSON.parse(value)),
-      delete: (key) => storage.delete(key),
+      delete: async (key) => {
+        if (await this.env.STATE.get(key, 'json')) {
+          await this.env.STATE.delete(key);
+        }
+        await storage.delete(key);
+      },
       list: async ({prefix}) => ({
         keys: [...(await storage.list({prefix})).keys()].map((name) => ({
           name,
@@ -161,8 +172,13 @@ export class ResourceGateway {
         this.disconnect();
         return;
       }
-      this.sendHeartbeat();
-      this.scheduleHeartbeat(interval, interval);
+      try {
+        this.sendHeartbeat();
+        this.scheduleHeartbeat(interval, interval);
+      } catch (error) {
+        console.error('Resource gateway heartbeat:', error.name);
+        this.disconnect();
+      }
     }, delay);
   }
 
@@ -215,7 +231,6 @@ export class ResourceGateway {
         this.dispatch(packet.t, packet.d);
         break;
       default:
-        // Other gateway opcodes are unrelated to resource saving.
         break;
     }
   }

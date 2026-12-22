@@ -42,7 +42,6 @@ const MAX_URL_LENGTH = 780;
 const MAX_TITLE_LENGTH = 80;
 const MIN_ID_LENGTH = 4;
 
-/** Returns the storage prefix for one member's notebook in one server. */
 export const notebookPrefix = (guild, user) =>
   `${PREFIX}${guild}:${user}:`;
 const resourceId = (url) =>
@@ -85,7 +84,6 @@ function defaultTitle(url) {
   );
 }
 
-/** Extracts links and any available Discord embed titles. */
 export function linksFromMessage(message) {
   const links = new Map();
   for (const raw of message.content?.match(/https?:\/\/[^\s<>]+/gi) || []) {
@@ -116,7 +114,6 @@ export function isResourceMention(message, botId) {
   return content.includes(`<@${botId}>`) || content.includes(`<@!${botId}>`);
 }
 
-/** Saves a tagged message and its referenced links for the tagging member. */
 export async function saveMentionedResources(
     state,
     guild,
@@ -131,7 +128,6 @@ export async function saveMentionedResources(
   return saveResources(state, guild, author, links);
 }
 
-/** Collects all matching storage keys, including paginated legacy KV keys. */
 export async function listKeys(state, prefix) {
   const keys = [];
   let cursor;
@@ -146,7 +142,6 @@ export async function listKeys(state, prefix) {
   return keys;
 }
 
-/** Adds links to a member's notebook, retaining existing entries. */
 export async function saveResources(state, guild, user, links) {
   const prefix = notebookPrefix(guild, user);
   let added = 0;
@@ -244,7 +239,6 @@ async function removeResource(state, prefix, rawId) {
   return {content: 'Removed the resource from your notebook.'};
 }
 
-/** Handles the shared notebook commands for the Worker and local bot. */
 export async function handleResource(state, guild, user, action, options = {}) {
   const prefix = notebookPrefix(guild, user);
   switch (action) {

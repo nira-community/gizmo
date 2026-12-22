@@ -36,8 +36,9 @@ including in other countries.
 
 Saved resources remain until removed. Gizmo uses Cloudflare Durable Objects
 for active notebooks and local JSON files when running locally. Older
-records may remain in legacy KV storage. Forum synchronization state and
-operational logs may be retained for service operation. Published GitHub
+records may remain in legacy KV storage. Removing a resource deletes its legacy
+copy, and clearing a notebook also clears older copies. Forum synchronization
+state and operational logs may be retained for service operation. Published GitHub
 records may remain in version history.
 
 | Action | How |

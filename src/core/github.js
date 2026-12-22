@@ -79,7 +79,6 @@ export async function isPublic(url) {
   }
 }
 
-/** Fetches all matching pull requests, newest first. */
 export async function listPulls(filters) {
   const params = new URLSearchParams({...filters, per_page: '100'});
   const pulls = [];

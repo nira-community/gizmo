@@ -24,7 +24,7 @@ export async function discord(env, path, body) {
   return response.json();
 }
 
-/** Adapts a REST forum post to the interface used by discord.js features. */
+// Match the discord.js interface so both runtimes share forum features.
 export function wrapPost(env, post, forum, botId) {
   const path = `/channels/${post.id}/messages`;
   return {

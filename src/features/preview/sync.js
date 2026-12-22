@@ -31,7 +31,7 @@ function readMarker(pr) {
   return null;
 }
 
-/** Matches requests created before and after the bot was renamed. */
+// Support historical pull requests created before the bot was renamed.
 function matchesChange(pr, change) {
   const previous = readMarker(pr);
   return previous !== null && previous.add === change.add &&

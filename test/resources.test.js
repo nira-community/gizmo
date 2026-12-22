@@ -26,19 +26,47 @@ function memoryState() {
   };
 }
 
+function memoryStorage() {
+  const entries = new Map();
+  return {
+    async get(key) {
+      return entries.get(key);
+    },
+    async put(key, value) {
+      entries.set(key, value);
+    },
+    async delete(key) {
+      entries.delete(key);
+    },
+    async list({prefix}) {
+      return new Map([...entries].filter(([key]) => key.startsWith(prefix)));
+    },
+  };
+}
+
+async function gatewayCommand(gateway, user, action, options) {
+  const response = await gateway.fetch(new Request(
+    'https://gateway.internal/notebook', {
+      method: 'POST',
+      body: JSON.stringify({guild: 'guild', user, action, options}),
+    },
+  ));
+  return response.json();
+}
+
 test('private notebooks reject duplicates and invalid URLs', async () => {
   const state = memoryState();
   const links = [{url: 'https://example.com/guide', title: 'Guide'}];
   assert.match(await saveResources(state, 'guild', 'member', links), /Saved 1/);
   assert.match(
-      await saveResources(state, 'guild', 'member', links),
-      /1 already/,
+    await saveResources(state, 'guild', 'member', links),
+    /1 already/,
   );
   assert.match(
-      await saveResources(state, 'guild', 'member', [
-        {url: 'javascript:alert(1)'},
-      ]),
-      /No valid/,
+    await saveResources(state, 'guild', 'member', [
+      {url: 'javascript:alert(1)'},
+    ]),
+    /No valid/,
   );
 
   const list = await handleResource(state, 'guild', 'member', 'list');
@@ -54,24 +82,24 @@ test('private notebooks reject duplicates and invalid URLs', async () => {
 
   const id = field.name.split('ID: ')[1];
   assert.match(
-      (
-        await handleResource(state, 'guild', 'member', 'clear', {
-          confirm: false,
-        })
-      ).content,
-      /kept/,
+    (
+      await handleResource(state, 'guild', 'member', 'clear', {
+        confirm: false,
+      })
+    ).content,
+    /kept/,
   );
   assert.match(
-      (
-        await handleResource(state, 'guild', 'member', 'remove', {
-          id: id.toUpperCase(),
-        })
-      ).content,
-      /Removed/,
+    (
+      await handleResource(state, 'guild', 'member', 'remove', {
+        id: id.toUpperCase(),
+      })
+    ).content,
+    /Removed/,
   );
   assert.match(
-      (await handleResource(state, 'guild', 'member', 'list')).content,
-      /empty/,
+    (await handleResource(state, 'guild', 'member', 'list')).content,
+    /empty/,
   );
 });
 
@@ -88,13 +116,13 @@ test('short IDs remain unambiguous across notebook pages', async () => {
   ];
   for (const [index, id] of ids.entries()) {
     await state.put(
-        prefix + id,
-        JSON.stringify({
-          id,
-          url: `https://example.com/${index}`,
-          title: `Resource ${index + 1}`,
-          savedAt: index,
-        }),
+      prefix + id,
+      JSON.stringify({
+        id,
+        url: `https://example.com/${index}`,
+        title: `Resource ${index + 1}`,
+        savedAt: index,
+      }),
     );
   }
   const first = await handleResource(state, 'guild', 'member', 'list');
@@ -104,48 +132,34 @@ test('short IDs remain unambiguous across notebook pages', async () => {
   assert.match(first.embeds[0].fields[0].name, /abcd1$/);
   assert.match(second.embeds[0].fields[0].name, /abcd2$/);
   assert.match(
-      (
-        await handleResource(state, 'guild', 'member', 'remove', {
-          id: 'abcd',
-        })
-      ).content,
-      /multiple/,
+    (
+      await handleResource(state, 'guild', 'member', 'remove', {
+        id: 'abcd',
+      })
+    ).content,
+    /multiple/,
   );
   assert.match(
-      (
-        await handleResource(state, 'guild', 'member', 'remove', {
-          id: ids[0],
-        })
-      ).content,
-      /Removed/,
+    (
+      await handleResource(state, 'guild', 'member', 'remove', {
+        id: ids[0],
+      })
+    ).content,
+    /Removed/,
   );
   assert.match(
-      (
-        await handleResource(state, 'guild', 'member', 'clear', {
-          confirm: true,
-        })
-      ).content,
-      /Cleared 5/,
+    (
+      await handleResource(state, 'guild', 'member', 'clear', {
+        confirm: true,
+      })
+    ).content,
+    /Cleared 5/,
   );
 });
 
 test('tagged replies save for the member who tags Gizmo', async (t) => {
-  const entries = new Map();
   const pending = [];
-  const storage = {
-    async get(key) {
-      return entries.get(key);
-    },
-    async put(key, value) {
-      entries.set(key, value);
-    },
-    async delete(key) {
-      entries.delete(key);
-    },
-    async list({prefix}) {
-      return new Map([...entries].filter(([key]) => key.startsWith(prefix)));
-    },
-  };
+  const storage = memoryStorage();
   const replies = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.match(url, /\/channels\/channel\/messages$/);
@@ -153,11 +167,11 @@ test('tagged replies save for the member who tags Gizmo', async (t) => {
     return Response.json({});
   });
   const gateway = new ResourceGateway(
-      {
-        storage,
-        waitUntil: (promise) => pending.push(promise),
-      },
-      {STATE: memoryState(), DISCORD_TOKEN: 'test-token'},
+    {
+      storage,
+      waitUntil: (promise) => pending.push(promise),
+    },
+    {STATE: memoryState(), DISCORD_TOKEN: 'test-token'},
   );
   gateway.botId = '123';
   gateway.dispatch('MESSAGE_CREATE', {
@@ -176,17 +190,39 @@ test('tagged replies save for the member who tags Gizmo', async (t) => {
   await Promise.all(pending);
   assert.match(replies[0].content, /Saved 1/);
 
-  async function list(user) {
-    const response = await gateway.fetch(
-        new Request('https://gateway.internal/notebook', {
-          method: 'POST',
-          body: JSON.stringify({guild: 'guild', user, action: 'list'}),
-        }),
-    );
-    return response.json();
-  }
-
-  const tagger = await list('tagger');
+  const tagger = await gatewayCommand(gateway, 'tagger', 'list');
   assert.match(tagger.embeds[0].fields[0].value, /Tutorial/);
-  assert.match((await list('author')).content, /empty/);
+  assert.match((await gatewayCommand(gateway, 'author', 'list')).content, /empty/);
+});
+
+test('notebook deletion removes legacy copies only for the requesting member', async () => {
+  const storage = memoryStorage();
+  const legacy = memoryState();
+  const gateway = new ResourceGateway({storage}, {STATE: legacy});
+  const prefix = notebookPrefix('guild', 'member');
+  const otherPrefix = notebookPrefix('guild', 'other');
+  const resource = {
+    id: 'abcd12345678',
+    url: 'https://example.com/old',
+    title: 'Old resource',
+    savedAt: 1,
+  };
+  await legacy.put(prefix + resource.id, JSON.stringify(resource));
+  await legacy.put(otherPrefix + resource.id, JSON.stringify(resource));
+
+  const list = await gatewayCommand(gateway, 'member', 'list');
+  assert.match(list.embeds[0].fields[0].value, /Old resource/);
+
+  const removed = await gatewayCommand(gateway, 'member', 'remove', {id: 'abcd'});
+  assert.match(removed.content, /Removed/);
+  assert.equal(await legacy.get(prefix + resource.id), undefined);
+
+  // Simulate a legacy copy left by a deletion before the cleanup fix.
+  await legacy.put(prefix + resource.id, JSON.stringify(resource));
+  await gatewayCommand(gateway, 'member', 'clear', {confirm: false});
+  assert.ok(await legacy.get(prefix + resource.id));
+  await gatewayCommand(gateway, 'member', 'clear', {confirm: true});
+  assert.equal(await legacy.get(prefix + resource.id), undefined);
+  assert.ok(await legacy.get(otherPrefix + resource.id));
+  assert.match((await gatewayCommand(gateway, 'member', 'list')).content, /empty/);
 });
