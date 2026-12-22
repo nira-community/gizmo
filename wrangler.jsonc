@@ -1,0 +1,20 @@
+{
+  "name": "nira-preview-bot",
+  "main": "cloudflare/worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "triggers": { "crons": ["* * * * *"] },
+  "kv_namespaces": [
+    { "binding": "STATE", "id": "5fc277aaa7c24f48bb16a3ce3864f5dd" },
+  ],
+  "observability": { "enabled": true },
+  // Fill these in. Secrets are added separately, never here.
+  "vars": {
+    "FORUM_CHANNEL_ID": "1537014268665270362",
+    "RICELANDS_FORUM_CHANNEL_ID": "1548922841796321361",
+    "RICELANDS_REQUIRE_PREVIEW_TAG": "false",
+    "GITHUB_APP_ID": "6245170",
+    "GITHUB_REPO": "nira-community/web",
+    "BASE_BRANCH": "main",
+  },
+}
