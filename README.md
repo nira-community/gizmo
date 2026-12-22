@@ -20,6 +20,8 @@ resources and share community creations on the website.
 | [Using Gizmo](docs/usage.md) | Save resources, use commands or submit a post. |
 | [Setup and deployment](docs/setup.md) | Install your own bot and run it locally or on Cloudflare. |
 | [Developer guide](docs/development.md) | Understand the code, make changes and run checks. |
+| [Terms and conditions](docs/terms.md) | Understand the rules for using Gizmo. |
+| [Privacy policy](docs/privacy.md) | Learn how Gizmo handles your data and how to request deletion. |
 
 ## Quick start for developers
 
