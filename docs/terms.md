@@ -2,68 +2,36 @@
 
 **Last updated:** December 22, 2026
 
-These terms apply to Gizmo, a Discord utility bot maintained for the Nira
-community. By using Gizmo, you agree to these terms.
+Gizmo is a Discord utility bot for the Nira community. By using Gizmo, you
+agree to the following terms.
 
-## Using Gizmo
+## Rules
 
-Gizmo provides personal resource notebooks, project previews, Ricelands
-screenshot submissions and forum synchronization.
+- Meet Discord's minimum age requirements and follow its
+  [Terms of Service](https://discord.com/terms) and
+  [Community Guidelines](https://discord.com/guidelines).
+- Follow server rules and applicable laws.
+- Respect other members' privacy and share only content you have permission to use.
+- Do not spam, harass others, share harmful links or misuse the bot.
+- Keep passwords, credentials and sensitive personal information out of submissions.
 
-You must meet Discord's minimum age requirements for your country and follow
-the [Discord Terms of Service](https://discord.com/terms),
-[Community Guidelines](https://discord.com/guidelines) and the rules of the
-server where you use Gizmo.
-
-## Acceptable use
-
-When using Gizmo, you agree to:
-
-- Use its features for their intended purposes and follow applicable laws.
-- Respect other members' privacy and intellectual property rights.
-- Share content that you own or have permission to share.
-- Avoid spam, harassment, harmful links and attempts to interfere with the bot.
-- Keep passwords, private credentials and sensitive personal information out
-  of submitted resources and screenshots.
-
-Server moderators may restrict access to Gizmo if these rules are violated.
+Moderators may restrict access if these rules are violated.
 
 ## Your content
 
-Links saved in your personal notebook remain associated with your Discord
-account in the current server. You can manage and remove them using the
-resource commands.
+You retain ownership of your content. By submitting a project or Ricelands
+screenshot for publication, you allow Gizmo and Nira maintainers to process
+and display it through GitHub and the community website.
 
-Projects and Ricelands screenshots submitted for website publication may be
-included in GitHub pull requests and the Nira community website. These
-requests are subject to moderator review.
+Project previews require **Allow preview**. Ricelands submissions may be
+automatic depending on forum settings. Use **No preview** to opt out.
 
-Project previews require the **Allow preview** tag. Ricelands posts may be
-submitted automatically from the designated forum, depending on its settings.
-Use the **No preview** tag if you do not want a post included on the website.
+## Availability and support
 
-You retain your rights to your content. When you submit content for
-publication, you permit Gizmo and the Nira maintainers to process, reproduce
-and display it as needed for that purpose. You can request removal through the
-moderation team or use the available preview controls.
+Gizmo's features may change or become unavailable. External resource links
+are controlled by their respective websites.
 
-See the [usage guide](usage.md) for details about both features.
-
-## Availability and external links
-
-Gizmo depends on Discord, GitHub and Cloudflare. Features may change, become
-temporarily unavailable or encounter errors. Saved resource links may point
-to independent websites whose content and availability are outside Gizmo's
-control.
-
-You can stop using Gizmo at any time. Your data choices and deletion options
-are described in the [privacy policy](privacy.md).
-
-## Changes and contact
-
-These terms may be updated as Gizmo evolves. The latest version will always
-be available in this document, with the updated date shown at the top.
-
-For questions, concerns or requests, contact the Nira Discord moderation team.
+For questions or removal requests, contact the Nira Discord moderation team.
+These terms may be updated as Gizmo evolves.
 
 [Back to README](../README.md) · [Privacy policy](privacy.md)
