@@ -18,7 +18,7 @@ This format is based on [AI-DECLARATION.md](https://ai-declaration.md/en/0.1.2).
 
 ## Verification
 
-The [test suite](test/) and [ESLint configuration](eslint.config.js) are included in the repository. The [quality-check workflow](https://github.com/nira-community/gizmo/actions/workflows/quality.yml) runs these checks on every push and pull request.
+The [test suite](test/) and [ESLint configuration](eslint.config.js) are included in the repository. The [first CI run](https://github.com/nira-community/gizmo/actions/runs/51254383841) passed. The [quality-check workflow](https://github.com/nira-community/gizmo/actions/workflows/quality.yml) runs these checks on every push and pull request.
 
 | Check | Initial local result |
 | --- | --- |
