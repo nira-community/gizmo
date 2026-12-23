@@ -226,3 +226,47 @@ test('notebook deletion removes legacy copies only for the requesting member', a
   assert.ok(await legacy.get(otherPrefix + resource.id));
   assert.match((await gatewayCommand(gateway, 'member', 'list')).content, /empty/);
 });
+
+test('concurrent notebook commands preserve isolation and deduplicate resources', async () => {
+  const storage = memoryStorage();
+  const gateway = new ResourceGateway({storage}, {STATE: memoryState()});
+  const users = ['member-1', 'member-2', 'member-3', 'member-4'];
+  const resources = Array.from({length: 50}, (_, index) => ({
+    link: `https://example.com/resource/${index}`,
+  }));
+
+  const submissions = users.flatMap((user) =>
+    resources.flatMap((options) => [
+      gatewayCommand(gateway, user, 'add', options),
+      gatewayCommand(gateway, user, 'add', options),
+    ]),
+  );
+  const results = await Promise.all(submissions);
+  const saved = results.filter(({content}) => /Saved 1 resource/.test(content));
+  const duplicates = results.filter(({content}) =>
+    /1 already in your notebook/.test(content),
+  );
+  assert.equal(results.length, 400);
+  assert.equal(saved.length, 200);
+  assert.equal(duplicates.length, 200);
+
+  for (const user of users) {
+    const entries = await storage.list({prefix: notebookPrefix('guild', user)});
+    assert.equal(entries.size, 50);
+    assert.deepEqual(
+      new Set([...entries.values()].map(({url}) => url)),
+      new Set(resources.map(({link}) => link)),
+    );
+    const list = await gatewayCommand(gateway, user, 'list', {page: 10});
+    assert.equal(list.embeds[0].fields.length, 5);
+    assert.match(list.embeds[0].footer.text, /50 saved · Page 10\/10/);
+  }
+
+  await gatewayCommand(gateway, users[0], 'clear', {confirm: true});
+  const cleared = await gatewayCommand(gateway, users[0], 'list');
+  assert.match(cleared.content, /empty/);
+  for (const user of users.slice(1)) {
+    const entries = await storage.list({prefix: notebookPrefix('guild', user)});
+    assert.equal(entries.size, 50);
+  }
+});
