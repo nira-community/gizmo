@@ -2,54 +2,50 @@
 
 **Last updated:** December 22, 2026
 
-Gizmo uses information from Discord to provide its features.
+Gizmo uses Discord information to provide its features. It reads messages
+relevant to commands, mentions and forum submissions, rather than storing
+general chat transcripts.
 
-## What we collect
+## Information we use
 
-| Feature | Data used |
-| --- | --- |
-| Resource notebook | Discord user and server IDs, saved links, titles, IDs and saving dates. |
-| Project previews | Forum and server IDs, post title, GitHub links, tags and dates. |
-| Ricelands | Forum and server IDs, post title, display name, tags, screenshot, post link and date. |
-| Bot operations | Relevant messages, interactions, channel and thread IDs, synchronization state and operational logs. |
+- **Notebooks:** server and user IDs, saved URLs, titles, resource IDs and
+  saving dates.
+- **Project previews:** forum and server IDs, post titles, GitHub links,
+  tags and dates.
+- **Ricelands:** forum and server IDs, post titles, display names, tags,
+  screenshots, post links and dates.
+- **Operations:** relevant messages and interactions, channel and thread IDs,
+  synchronization state and operational logs.
 
-Gizmo reads messages relevant to commands, mentions and forum submissions.
-Private notebooks store saved links and their details. Gizmo does not store
-general chat transcripts or use Discord data for advertising, data sales,
-profiling or AI training.
+Gizmo does not use Discord data for advertising, data sales, profiling
+or AI training.
 
-## How we use and share data
+## Where information is stored
 
-- [Discord](https://discord.com/privacy) provides messages, commands and forum
-  content. Slash-command notebook replies are private, while mention
-  confirmations appear in the channel.
-- [Cloudflare](https://www.cloudflare.com/privacypolicy/) hosts the bot and
-  stores notebooks, synchronization state and operational logs.
-- [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
-  stores project and screenshot submissions. Pull requests and approved
-  website entries may be public.
+[Discord](https://discord.com/privacy) provides messages, commands and forum
+content. Notebook command replies are private, but mention confirmations
+appear in the channel. [Cloudflare](https://www.cloudflare.com/privacypolicy/)
+hosts the bot and stores notebooks, synchronization state and logs.
+[GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+stores website submissions; pull requests and published entries may be public.
 
-These services may process information according to their own policies,
-including in other countries.
+These services may process information in other countries under their own
+privacy policies.
 
-## Storage and deletion
+## Access and deletion
 
-Saved resources remain until removed. Gizmo uses Cloudflare Durable Objects
-for active notebooks and local JSON files when running locally. Older
-records may remain in legacy KV storage. Removing a resource deletes its legacy
-copy, and clearing a notebook also clears older copies. Forum synchronization
-state and operational logs may be retained for service operation. Published GitHub
-records may remain in version history.
+Saved resources remain until you remove them. Notebooks are stored in
+Cloudflare Durable Objects, or in local JSON files when running locally.
+Older entries may still exist in legacy KV storage. Removing a resource or
+clearing a notebook also removes its legacy copies.
 
-| Action | How |
-| --- | --- |
-| View resources | `/resource list` |
-| Remove a resource | `/resource remove` |
-| Clear your notebook | `/resource clear confirm:true` |
-| Exclude a website submission | Apply the **No preview** tag. |
-| Request access, correction or full deletion | Contact the Nira Discord moderation team privately. |
+Use `/resource list` to see your saved links, `/resource remove` to delete
+an individual link, or `/resource clear confirm:true` to clear your notebook.
+Apply **No preview** to exclude a website submission.
 
-You may have additional privacy rights under applicable law. For any data
-request, contact the moderation team through the Nira Discord server.
+Synchronization state and logs may be retained for service operation.
+Published submissions may remain in GitHub's version history. To request
+access, correction, full deletion, or exercise other applicable privacy
+rights, contact the Nira Discord moderation team privately.
 
 [Back to README](../README.md) · [Terms and conditions](terms.md)

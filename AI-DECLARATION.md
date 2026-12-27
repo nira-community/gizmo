@@ -8,25 +8,22 @@ processes:
   documentation: assist
 ---
 
-This format is based on [AI-DECLARATION.md](https://ai-declaration.md/en/0.1.2).
+This declaration follows [AI-DECLARATION.md](https://ai-declaration.md/en/0.1.2).
 
-## Notes
+AI wrote most of Gizmo's implementation and helped with review, testing and
+documentation under the direction of the maintainers. The maintainers review
+the code and remain responsible for the deployment, storage, configuration
+and credentials. Production secrets are kept outside Git.
 
-- AI performed most of Gizmo's implementation and assisted with code review, testing and documentation at the maintainers' direction.
-- Maintainers review the implementation and may use regression tests, concurrency tests and Worker build checks to validate changes.
-- Maintainers understand, own and manage the Cloudflare deployment, KV and Durable Object storage, configuration, and credentials. Production secrets are kept in maintainer-controlled environments outside Git.
+The [first CI run](https://github.com/nira-community/gizmo/actions/runs/51254383841)
+passed. The initial verification ran eight tests five times and processed
+2,000 concurrent notebook submissions across those runs, checking for
+duplicate links and isolation between notebooks. The Worker also bundled
+successfully.
 
-## Verification
+The [test suite](test/) uses mocked APIs, test credentials and in-memory storage.
+It is optional and can be run with `npm test`. The
+[quality-check workflow](https://github.com/nira-community/gizmo/actions/workflows/quality.yml)
+automatically checks the Worker bundle on pushes and pull requests.
 
-The optional [test suite](test/) is included in the repository. The [first CI run](https://github.com/nira-community/gizmo/actions/runs/51254383841) passed. The [quality-check workflow](https://github.com/nira-community/gizmo/actions/workflows/quality.yml) checks the Worker bundle on pushes and pull requests. The test suite can be run manually.
-
-| Check | Initial local result |
-| --- | --- |
-| Regression suite | 8 tests passed in each of 5 runs (40 passed) |
-| Notebook stress test | 400 concurrent submissions per run, 2,000 across 5 runs |
-| Deduplication and isolation | 200 distinct saves and 200 duplicate submissions per run across 4 notebooks |
-| Cloudflare Worker | Wrangler dry-run bundle succeeded |
-
-Formatting preferences are documented in the [developer guide](docs/development.md). To run the optional checks locally, use `npm test` or `npx wrangler deploy --dry-run` from a clean checkout.
-
-Tests cover signed interactions, failed Discord replies, notebook privacy, duplicate links, legacy deletion, moderation behavior, and concurrent requests. They use test credentials, mocked APIs and in-memory storage. The dry run checks the Worker bundle without deploying it.
+See the [README](README.md#development) for development and verification.
