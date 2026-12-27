@@ -25,5 +25,3 @@ The [test suite](test/) uses mocked APIs, test credentials and in-memory storage
 It is optional and can be run with `npm test`. The
 [quality-check workflow](https://github.com/nira-community/gizmo/actions/workflows/quality.yml)
 automatically checks the Worker bundle on pushes and pull requests.
-
-See the [README](README.md#development) for development and verification.

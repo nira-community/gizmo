@@ -36,28 +36,6 @@ Use **No preview** to opt out or request removal of an existing entry. Do not
 apply both preview tags to the same post. The server owner can run
 `/refresh` and choose Projects, Ricelands or Both to check for missing entries.
 
-## Development
-
-The local bot and Cloudflare Worker share the code in
-[`src/features/`](src/features/). Each feature handles its own commands or
-forum synchronization, while [`src/core/`](src/core/) contains the Discord
-and GitHub integrations, configuration and website record handling.
-
-The local bot uses discord.js and stores notebooks in `.resource-notebooks/`.
-The [Worker](cloudflare/) handles Discord interactions, uses a Durable Object
-for notebooks and the gateway, and stores synchronization progress in KV.
-Older notebook entries are imported from legacy KV on first access.
-Local and Cloudflare notebooks are stored separately.
-
-Tests are optional. Run `npm test` locally or select the test option when
-manually starting the **Quality checks** GitHub Actions workflow. Pushes and
-pull requests only check the Worker bundle, which you can also check locally
-using `npx wrangler deploy --dry-run`.
-
-The [Google JavaScript Style Guide](https://google.github.io/styleguide/jsguide.html)
-is a useful reference, but formatting is flexible. Keep changes focused and
-avoid disrupting existing notebook data or configuration.
-
 ## Other information
 
 [AI declaration](AI-DECLARATION.md) · [Privacy policy](docs/privacy.md) ·
