@@ -2,9 +2,9 @@
 
 **Last updated:** December 22, 2026
 
-Gizmo uses Discord information to provide its features. It reads messages
-relevant to commands, mentions and forum submissions, rather than storing
-general chat transcripts.
+Gizmo reads Discord messages relevant to commands, mentions and submissions.
+It does not store general chat transcripts or use Discord data for advertising,
+data sales, profiling or AI training.
 
 ## Information we use
 
@@ -17,35 +17,30 @@ general chat transcripts.
 - **Operations:** relevant messages and interactions, channel and thread IDs,
   synchronization state and operational logs.
 
-Gizmo does not use Discord data for advertising, data sales, profiling
-or AI training.
-
 ## Where information is stored
 
-[Discord](https://discord.com/privacy) provides messages, commands and forum
-content. Notebook command replies are private, but mention confirmations
-appear in the channel. [Cloudflare](https://www.cloudflare.com/privacypolicy/)
-hosts the bot and stores notebooks, synchronization state and logs.
-[GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
-stores website submissions; pull requests and published entries may be public.
+- [Discord](https://discord.com/privacy): provides messages and forum content.
+  Notebook command replies are private; mention confirmations are public in the channel.
+- [Cloudflare](https://www.cloudflare.com/privacypolicy/): hosts the bot, notebooks,
+  synchronization state and logs.
+- [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement):
+  stores submissions; pull requests and published entries may be public.
 
 These services may process information in other countries under their own
 privacy policies.
 
 ## Access and deletion
 
-Saved resources remain until you remove them. Notebooks are stored in
-Cloudflare Durable Objects, or in local JSON files when running locally.
-Older entries may still exist in legacy KV storage. Removing a resource or
-clearing a notebook also removes its legacy copies.
+Notebooks use Cloudflare Durable Objects or local JSON files. Resources stay
+until removed, including legacy KV copies, which are deleted on removal.
 
-Use `/resource list` to see your saved links, `/resource remove` to delete
-an individual link, or `/resource clear confirm:true` to clear your notebook.
-Apply **No preview** to exclude a website submission.
+- `/resource list`: view your resources.
+- `/resource remove`: delete a resource.
+- `/resource clear confirm:true`: clear your notebook.
+- **No preview**: exclude a website submission.
 
-Synchronization state and logs may be retained for service operation.
-Published submissions may remain in GitHub's version history. To request
-access, correction, full deletion, or exercise other applicable privacy
-rights, contact the Nira Discord moderation team privately.
+Synchronization state and logs may be retained for service operation; published
+submissions may remain in GitHub's history. For access, correction, full deletion
+or other applicable privacy rights, contact the Nira Discord moderation team privately.
 
 [Back to README](../README.md) · [Terms and conditions](terms.md)

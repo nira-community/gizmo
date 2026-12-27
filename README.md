@@ -2,39 +2,29 @@
 
 [![AI-DECLARATION: auto](https://img.shields.io/badge/䷼%20AI--DECLARATION-auto-ede9fe?labelColor=ede9fe)](https://ai-declaration.md)
 
-Gizmo is a Discord bot for the Nira community. It lets members keep a personal
-notebook of useful links and submit their projects and desktop screenshots to
-the community website without having to open a pull request themselves.
+Gizmo is Nira's Discord bot for saving resources, sharing GitHub projects and
+submitting desktop screenshots to the community website.
 
 ## Using Gizmo
 
-You can save a resource by running `/resource add`, replying to a message with
-`@Gizmo`, or choosing **Apps > Save Resource** from its message menu. Your
-notebook is private to you within the current server, and slash-command
-replies are visible only to you.
+Save links with `/resource add`, reply to a message with `@Gizmo`, or choose
+**Apps > Save Resource**. Notebooks are private and specific to each server.
 
 | Command | Description |
 | --- | --- |
-| `/resource add link:<URL>` | Save a link with an optional title. |
-| `/resource list` | View saved links and their short IDs. Use `page:2` for the next page. |
-| `/resource remove id:<ID>` | Remove a link by its displayed ID. |
+| `/resource add link:<URL>` | Save a link (optional title). |
+| `/resource list` | List saved links and IDs (`page:2` for the next page). |
+| `/resource remove id:<ID>` | Remove a saved link. |
 | `/resource clear confirm:true` | Clear your notebook. |
 
-Gizmo prevents duplicate links and shows up to five resources per page.
+- **Projects:** include a public GitHub repository in the first forum message
+  and apply **Allow preview**.
+- **Ricelands:** attach a desktop screenshot (PNG, JPEG, WebP or GIF, up to
+  8 MiB). Spoilers are ignored; the preview tag depends on server settings.
+- **`/refresh`:** the server owner can check for missing website entries.
 
-To share a project, create a post in the projects forum, include a public
-GitHub repository link in the first message, and apply **Allow preview**.
-Gizmo opens a pull request for the moderators to review.
-
-Ricelands works much the same way, except the first message should contain
-a desktop screenshot. PNG, JPEG, WebP and GIF images up to 8 MiB are supported;
-spoiler attachments are ignored. The submission includes your display name and
-a link to the original post. Depending on the server's configuration,
-Ricelands may also require **Allow preview**.
-
-Use **No preview** to opt out or request removal of an existing entry. Do not
-apply both preview tags to the same post. The server owner can run
-`/refresh` and choose Projects, Ricelands or Both to check for missing entries.
+Website submissions go through moderator-reviewed pull requests. Use
+**No preview** to opt out or request removal; do not apply both preview tags.
 
 ## Setup
 
@@ -46,27 +36,21 @@ cd gizmo
 npm ci
 ```
 
-### Discord and GitHub
+1. Create a [Discord application](https://discord.com/developers/applications),
+   copy its token and public key, and enable **Message Content Intent**.
+2. Invite the bot with `bot` and `applications.commands` scopes. Allow viewing
+   channels, reading message history, and sending messages in channels and
+   threads. Create the two preview tags in your forums.
+3. Create and install a GitHub App on the website repository. Grant read/write
+   access to Contents and Pull requests, and read-only Metadata access. Save
+   its private key as `app-key.pem` and copy its App ID.
+4. Copy [`.env.example`](.env.example) to `.env` and fill in the credentials,
+   repository and forum IDs. The projects forum is required; Ricelands is optional.
+   Never commit secrets or private keys.
 
-1. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications).
-   Copy its bot token and public key, and enable **Message Content Intent**.
-2. Invite the bot using the `bot` and `applications.commands` scopes. It needs
-   permission to view channels, read message history, send messages and send
-   messages in threads.
-3. Copy the forum channel IDs and create the **Allow preview** and **No preview**
-   tags in the relevant forums.
-4. Create a GitHub App with read and write access to **Contents** and **Pull
-   requests**, and read-only **Metadata** access. Install it on your website
-   repository, copy its App ID, and save its private key as `app-key.pem`.
-
-The website must be able to read records in `www/data/projects` and
-`www/data/ricelands`, and screenshots in `www/assets/ricelands`.
-
-Copy [`.env.example`](.env.example) to `.env` and fill in your credentials.
-The template includes the repository, target branch and forum channel IDs.
-`FORUM_CHANNEL_ID` is required; `RICELANDS_FORUM_CHANNEL_ID` is optional.
-Set `RICELANDS_REQUIRE_PREVIEW_TAG` to `false` if Ricelands submissions should
-not require the preview tag. Never commit tokens, private keys or the `.env` file.
+The website reads records from `www/data/projects`, `www/data/ricelands` and
+screenshots from `www/assets/ricelands`. Set `RICELANDS_REQUIRE_PREVIEW_TAG=false`
+to allow Ricelands submissions without **Allow preview**.
 
 ### Run locally
 
@@ -75,23 +59,20 @@ npm run register:commands
 npm start
 ```
 
-If you are switching from the Worker to the local bot, remove the Discord
-application's interactions endpoint first. Use a separate Discord application
-for development if the production bot is still running.
+Remove the Discord interactions endpoint when switching from Cloudflare to local
+hosting. Use a separate Discord application for local development alongside production.
 
 ### Deploy to Cloudflare
 
-To keep the bot running while your computer is offline, use [Cloudflare Workers](https://dash.cloudflare.com/).
-For the first deployment, sign in and create a KV namespace:
+For the first [Cloudflare](https://dash.cloudflare.com/) deployment:
 
 ```sh
 npx wrangler login
 npx wrangler kv namespace create STATE
 ```
 
-Update the Worker name, KV namespace ID and `vars` in
-[`wrangler.jsonc`](wrangler.jsonc). Keep the binding names and Durable Object
-migration intact. Add the credentials as secrets:
+Update the Worker name, KV namespace ID and `vars` in [`wrangler.jsonc`](wrangler.jsonc).
+Keep the bindings and Durable Object migration intact, then add the secrets:
 
 ```sh
 npx wrangler secret put DISCORD_TOKEN
@@ -99,46 +80,32 @@ npx wrangler secret put DISCORD_PUBLIC_KEY
 npx wrangler secret put GITHUB_APP_KEY < app-key.pem
 ```
 
-On PowerShell, replace the last command with
+On PowerShell, use
 `Get-Content -Raw app-key.pem | npx wrangler secret put GITHUB_APP_KEY`.
 
-Run `npx wrangler deploy`, then set the **Interactions Endpoint URL** in the
-Discord Developer Portal to the deployed Worker URL followed by
-`/interactions`. Run `npm run register:commands` using the local `.env` file.
+Run `npx wrangler deploy`, set the Discord **Interactions Endpoint URL** to
+the Worker URL plus `/interactions`, then run `npm run register:commands`.
 
-For later updates, run `npm ci` and `npx wrangler deploy` without changing
-the Worker name or storage bindings. Register commands again only when their
-definitions change. Use `npx wrangler tail` to inspect production errors. If
-tagged replies are ignored, check Message Content Intent and channel permissions.
+- **Update:** `npm ci`, then `npx wrangler deploy` using the existing bindings.
+- **Commands:** register again when command definitions change.
+- **Logs:** `npx wrangler tail`; for missing mentions, check Message Content
+  Intent and channel permissions.
 
 ## Development
 
-The local bot and Cloudflare Worker share the code in
-[`src/features/`](src/features/). Each feature handles its own commands or
-forum synchronization, while [`src/core/`](src/core/) contains the Discord
-and GitHub integrations, configuration and website record handling.
+- [`src/features/`](src/features/): notebooks, project previews and Ricelands.
+- [`src/core/`](src/core/): Discord/GitHub APIs, configuration and records.
+- [`cloudflare/`](cloudflare/): Worker, Discord gateway and scheduled jobs.
 
-The local bot uses discord.js and stores notebooks in `.resource-notebooks/`.
-The [Worker](cloudflare/) handles Discord interactions, uses a Durable Object
-for notebooks and the gateway, and stores synchronization progress in KV.
-Older notebook entries are imported from legacy KV on first access.
-Local and Cloudflare notebooks are stored separately.
+Local notebooks use `.resource-notebooks/`; Cloudflare uses Durable Objects
+and KV for synchronization. Legacy KV notebooks migrate on first access.
 
-The Worker checks at most one forum post every three minutes, rotating between
-forums and alternating changed tags with regular checks. This limits scheduled
-refresh-queue list operations to 480 per day, leaving room within the free KV
-allowance of 1,000 daily list operations. Large forums and refresh jobs may
-take longer. If Gizmo reaches a Cloudflare limit, check the affected quota in
-the dashboard; daily KV quotas reset at midnight UTC.
+The Worker checks one post at most every three minutes, using up to 480 of
+the free plan's 1,000 daily KV list operations for refresh polling. Daily
+quotas reset at midnight UTC. Large refresh jobs take longer.
 
-Tests are optional. Run `npm test` locally or select the test option when
-manually starting the **Quality checks** GitHub Actions workflow. Pushes and
-pull requests only check the Worker bundle, which you can also check locally
-using `npx wrangler deploy --dry-run`.
-
-The [Google JavaScript Style Guide](https://google.github.io/styleguide/jsguide.html)
-is a useful reference, but formatting is flexible. Keep changes focused and
-avoid disrupting existing notebook data or configuration.
+Tests are optional (`npm test` or manual GitHub Actions). Pushes and pull
+requests only check the Worker bundle (`npx wrangler deploy --dry-run`).
 
 ## Other information
 

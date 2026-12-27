@@ -18,12 +18,10 @@ Moderators may restrict access if these rules are violated.
 
 ## Website submissions
 
-You retain ownership of your content. By submitting a project or screenshot
-for publication, you allow Gizmo and the Nira maintainers to process and
-display it through GitHub and the community website.
-
-Projects require the **Allow preview** tag. Ricelands may be automatic,
-depending on the forum settings. Use **No preview** to opt out.
+You retain ownership of your content. By submitting it for publication, you
+allow Gizmo and Nira maintainers to process and display it on GitHub and the
+website. Projects require **Allow preview**; Ricelands may be automatic.
+Use **No preview** to opt out.
 
 ## Availability and support
 
