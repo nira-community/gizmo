@@ -14,7 +14,6 @@ to Gizmo.
 | `docs/` | Usage, setup and development guides. |
 | `test/` | Automated regression tests. |
 | `wrangler.jsonc` | Production Worker configuration and storage bindings. |
-| `eslint.config.js` | JavaScript style and code quality checks. |
 
 ### Feature files
 
@@ -77,21 +76,22 @@ can continue across invocations.
 
 ## Make a change
 
-Create a branch, make your edits, and run the checks before submitting a pull
-request.
+Create a branch and make your edits before submitting a pull request.
 
 ```sh
 git switch -c my-change
 npm ci
-npm run lint
+```
+
+The test suite is optional. To check for regressions locally, run:
+
+```sh
 npm test
 ```
 
-To apply available lint fixes:
-
-```sh
-npm run lint:fix
-```
+You can also run the tests from the **Quality checks** workflow in GitHub
+Actions by selecting the optional test input when starting it manually.
+Pushes and pull requests only check that the Worker bundles.
 
 To check whether the Cloudflare Worker bundles successfully without deploying:
 
@@ -105,13 +105,13 @@ Gizmo uses the [Google JavaScript Style Guide](https://google.github.io/stylegui
 as a reference for readable code. Prefer descriptive names, `const` where
 possible and clear control flow. Add comments when behavior needs explaining.
 
-ESLint checks for common code mistakes. Formatting is flexible so contributors
-can use their editor's formatter and save settings. The repository includes
-optional Prettier preferences for consistent formatting.
+Formatting is flexible so contributors can use their editor's formatter and
+save settings. The repository includes optional Prettier preferences for
+consistent formatting.
 
 ## Before opening a pull request
 
-- Run `npm run lint` and `npm test`, then check that the Worker bundles.
+- Consider running the optional tests to check for regressions.
 - Verify that resource commands and tagged replies still save and remove links
   for the correct member.
 - Check that forum automation still opens eligible requests for moderator

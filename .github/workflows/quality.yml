@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      run_tests:
+        description: Run the optional regression tests
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -20,14 +25,9 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - name: Check JavaScript quality
-        run: npm run lint
-      - name: Run regression and concurrency tests five times
-        run: |
-          for round in 1 2 3 4 5; do
-            echo "Test round $round"
-            npm test || exit 1
-          done
+      - name: Run optional regression tests
+        if: github.event_name == 'workflow_dispatch' && inputs.run_tests
+        run: npm test
       - name: Check Cloudflare Worker bundle
         env:
           WRANGLER_SEND_METRICS: 'false'

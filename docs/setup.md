@@ -163,10 +163,10 @@ namespace and bindings. Run:
 
 ```sh
 npm ci
-npm run lint
-npm test
 npx wrangler deploy
 ```
+
+You can run `npm test` beforehand, but it is not required for deployment.
 
 Run `npm run register:commands` whenever command definitions change. The
 existing storage and secrets are retained by deployments to the same Worker.

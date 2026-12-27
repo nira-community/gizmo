@@ -32,9 +32,9 @@ Install [Node.js](https://nodejs.org/) 22.19 or newer, then run:
 
 ```sh
 npm ci
-npm run lint
-npm test
 ```
+
+Run `npm test` if you want to check for regressions. Testing is optional.
 
 Follow the [setup guide](docs/setup.md) to configure Discord and GitHub before
 starting Gizmo.
