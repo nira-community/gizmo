@@ -3,7 +3,7 @@
   "main": "cloudflare/worker.mjs",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "triggers": { "crons": ["* * * * *"] },
+  "triggers": { "crons": ["*/3 * * * *"] },
   "kv_namespaces": [
     { "binding": "STATE", "id": "5fc277aaa7c24f48bb16a3ce3864f5dd" },
   ],

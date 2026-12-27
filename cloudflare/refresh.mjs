@@ -251,12 +251,32 @@ export async function runRefresh(env, features, botId, budget) {
   if (!feature) {
     advanceFeature(job);
   } else {
-    const forum = await discord(env, `/channels/${feature.forumId}`);
-    if (forum.guild_id !== job.guildId) {
+    let forum;
+    try {
+      forum = await discord(env, `/channels/${feature.forumId}`);
+    } catch (error) {
+      if (error.status !== 404 && error.status !== 403) {
+        throw error;
+      }
+      // An inaccessible forum cannot be refreshed. Do not leave the job
+      // at the front of the queue forever, blocking the regular sweep.
+      console.error('refresh forum:', feature.name, error.message);
+      job.failed++;
+    }
+    if (!forum || forum.guild_id !== job.guildId) {
       advanceFeature(job);
     } else {
       if (!job.pending.length && job.phase !== 'done') {
-        await loadPage(env, job, forum);
+        try {
+          await loadPage(env, job, forum);
+        } catch (error) {
+          if (error.status !== 404 && error.status !== 403) {
+            throw error;
+          }
+          console.error('refresh page:', feature.name, error.message);
+          job.failed++;
+          job.phase = 'done';
+        }
       }
       for (
         let processed = 0;
@@ -264,8 +284,9 @@ export async function runRefresh(env, features, botId, budget) {
         processed++
       ) {
         const id = job.pending[0];
+        let post;
         try {
-          const post = await discord(env, `/channels/${id}`);
+          post = await discord(env, `/channels/${id}`);
           if (
             post.parent_id === forum.id &&
             (await feature.sync(wrapPost(env, post, forum, botId), false, true))
@@ -278,7 +299,7 @@ export async function runRefresh(env, features, botId, budget) {
         } catch (error) {
           console.error('refresh:', feature.name, id, error.message);
           job.attempts = (job.attempts || 0) + 1;
-          if (job.attempts >= MAX_ATTEMPTS) {
+          if ((!post && error.status === 404) || job.attempts >= MAX_ATTEMPTS) {
             job.checked++;
             job.failed++;
             job.pending.shift();

@@ -70,9 +70,10 @@ the website repository. It opens pull requests using the GitHub App. A
 moderator can review each change before merging it.
 
 The local bot reacts to Discord thread events and periodically checks forums.
-The Worker checks a limited number of posts each minute. It prioritizes
-changed tags during those checks and stores progress for owner refresh jobs
-in KV so they can continue across invocations.
+The Worker checks at most one post every three minutes to reduce KV operations
+and external API requests. It rotates between forums and alternates changed
+tags with regular checks. Owner refresh jobs keep their progress in KV so they
+can continue across invocations.
 
 ## Make a change
 

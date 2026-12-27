@@ -3,13 +3,32 @@ import {discord, wrapPost} from '../src/core/discord-api.js';
 import {handleInteraction, runRefresh} from './refresh.mjs';
 export {ResourceGateway} from './resource-gateway.mjs';
 
-const POSTS_PER_RUN = 2;
+// At most 480 scheduled runs (and KV job-list operations) per UTC day.
+const SYNC_INTERVAL_MS = 3 * 60_000;
+const POSTS_PER_RUN = 1;
 
 function tagsOf(post) {
   return [...(post.applied_tags || [])].sort().join();
 }
 
-async function runFeature(env, feature, pulls, botId, budget, minute) {
+export function selectPost(posts, seen, turn) {
+  const all = [...posts.keys()].sort();
+  const changed = all.filter(
+      (id) => posts.get(id) && seen[id] !== tagsOf(posts.get(id)),
+  );
+  if (!changed.length) {
+    return all[turn % all.length];
+  }
+  // Alternate changed posts with a complete sweep, even when a feature is
+  // only scheduled on every second cron tick.
+  const index = Math.floor(turn / 2);
+  if (turn % 2 === 1) {
+    return changed[index % changed.length];
+  }
+  return all[index % all.length];
+}
+
+async function runFeature(env, feature, pulls, botId, turn) {
   const {pendingThreadId} = await import('../src/features/index.js');
   const forum = await discord(env, `/channels/${feature.forumId}`);
   const {threads} = await discord(
@@ -40,49 +59,23 @@ async function runFeature(env, feature, pulls, botId, budget, minute) {
 
   const stateKey = feature.name === 'preview' ? 'tags' : `${feature.name}:tags`;
   const seen = (await env.STATE.get(stateKey, 'json')) || {};
-  const all = [...posts.keys()].sort();
-  const changed = all.filter(
-      (id) => posts.get(id) && seen[id] !== tagsOf(posts.get(id)),
+  const id = selectPost(posts, seen, turn);
+  const post = posts.get(id) || (await discord(env, `/channels/${id}`));
+  if (post.parent_id !== forum.id) {
+    return;
+  }
+  const tags = tagsOf(post);
+  await feature.sync(
+      wrapPost(env, post, forum, botId),
+      Object.hasOwn(seen, id) && seen[id] !== tags,
   );
-  const selected = new Set();
-  if (budget > 1 || minute % 2 === 0 || !changed.length) {
-    selected.add(
-        all[(budget === 1 ? Math.floor(minute / 2) : minute) % all.length],
-    );
-  }
-  if (changed.length && selected.size < budget) {
-    selected.add(changed[Math.floor(minute / 2) % changed.length]);
-  }
-  for (let offset = 0; selected.size < Math.min(budget, all.length); offset++) {
-    selected.add(all[(minute + offset) % all.length]);
-  }
-
-  let dirty = false;
-  for (const id of selected) {
-    try {
-      const post = posts.get(id) || (await discord(env, `/channels/${id}`));
-      if (post.parent_id !== forum.id) {
-        continue;
-      }
-      const tags = tagsOf(post);
-      await feature.sync(
-          wrapPost(env, post, forum, botId),
-          Object.hasOwn(seen, id) && seen[id] !== tags,
-      );
-      if (seen[id] !== tags) {
-        seen[id] = tags;
-        dirty = true;
-      }
-    } catch (error) {
-      console.error(feature.name, id, error.message);
-    }
-  }
-  if (dirty) {
+  if (seen[id] !== tags) {
+    seen[id] = tags;
     await env.STATE.put(stateKey, JSON.stringify(seen));
   }
 }
 
-async function run(env) {
+async function run(env, scheduledTime) {
   const {features} = await import('../src/features/index.js');
   const {listPulls} = await import('../src/core/github.js');
   if (!features.length) {
@@ -96,19 +89,10 @@ async function run(env) {
     state: 'open',
     base: env.BASE_BRANCH || 'main',
   });
-  const minute = Math.floor(Date.now() / 60_000);
-  const budgets = new Map();
-  for (let slot = 0; slot < POSTS_PER_RUN; slot++) {
-    const feature = features[(minute * POSTS_PER_RUN + slot) % features.length];
-    budgets.set(feature, (budgets.get(feature) || 0) + 1);
-  }
-  for (const [feature, budget] of budgets) {
-    try {
-      await runFeature(env, feature, pulls, me.id, budget, minute);
-    } catch (error) {
-      console.error(feature.name, error.message);
-    }
-  }
+  const tick = Math.floor(scheduledTime / SYNC_INTERVAL_MS);
+  const feature = features[tick % features.length];
+  await runFeature(env, feature, pulls, me.id,
+      Math.floor(tick / features.length));
 }
 
 export default {
@@ -129,6 +113,6 @@ export default {
     } catch (error) {
       console.error('Resource gateway startup:', error.name);
     }
-    await run(env);
+    await run(env, event.scheduledTime);
   },
 };

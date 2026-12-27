@@ -143,10 +143,18 @@ project already contains a `wrangler.jsonc` deployment configuration.
    npm run register:commands
    ```
 
-The Worker uses a scheduled trigger each minute to check forum posts and keep
-the Discord gateway connection available. Cloudflare KV stores synchronization
-state, and a Durable Object stores personal notebooks and handles tagged
-messages. This is separate from the local notebook files.
+The Worker runs every three minutes to check one forum post or process a
+queued refresh, and to reconnect the Discord gateway if needed. Resource
+commands and tagged messages are handled separately, without waiting for the
+next forum check. Cloudflare KV stores synchronization state, and a Durable
+Object stores personal notebooks and handles tagged messages. This is separate
+from the local notebook files.
+
+This schedule uses up to 480 KV refresh-queue list operations per day, leaving
+room under the free plan's 1,000 daily list operations for notebook migrations
+and other activity. Large forums and queued refreshes may take longer to check.
+Other Workers and storage operations on the account also count toward their
+respective Cloudflare limits.
 
 ### Update an existing deployment
 
@@ -172,5 +180,6 @@ existing storage and secrets are retained by deployments to the same Worker.
 | Discord shows an interaction failure | Check the `/interactions` URL, bot token and application public key. |
 | No website pull request appears | Check the forum IDs, preview tags, GitHub App installation and permissions. |
 | The Worker reports an error | Open the Cloudflare dashboard logs or run `npx wrangler tail`. |
+| Cloudflare reports a usage limit | Check which quota was exceeded (KV lists, writes, Worker CPU, requests or Durable Objects) in the Cloudflare dashboard. KV daily quotas reset at midnight UTC. |
 
 [Back to README](../README.md)
