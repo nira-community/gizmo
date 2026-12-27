@@ -1,6 +1,6 @@
 # Gizmo
 
-[![AI-DECLARATION: auto](https://img.shields.io/badge/?%20AI--DECLARATION-auto-ede9fe?labelColor=ede9fe)](https://ai-declaration.md)
+[![AI-DECLARATION: auto](https://img.shields.io/badge/䷼%20AI--DECLARATION-auto-ede9fe?labelColor=ede9fe)](https://ai-declaration.md)
 
 Gizmo is a Discord bot for the Nira community. It lets members keep a personal
 notebook of useful links and submit their projects and desktop screenshots to
