@@ -8,10 +8,10 @@ for advertising, sales, profiling or AI training.
 
 ## What Gizmo stores
 
-- **Notebooks** — Server and user IDs, saved URLs, titles, resource IDs and dates.
-- **Website submissions** — Server, forum and post IDs, titles, links, tags
+- **Notebooks** store server and user IDs, saved URLs, titles, resource IDs and dates.
+- **Website submissions** include server, forum and post IDs, titles, links, tags
   and dates. Ricelands also includes your display name and screenshot.
-- **Operations** — Channel and thread IDs, sync status and logs.
+- To **run the service**, Gizmo stores channel and thread IDs, sync status and logs.
 
 [Discord](https://discord.com/privacy) provides messages and commands.
 Notebook command replies are private. Mention confirmations appear in the channel.

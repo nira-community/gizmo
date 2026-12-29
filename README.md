@@ -22,8 +22,8 @@ appear in the channel. Command replies are private.
 
 Put the following in the first message of your forum post.
 
-- **Projects** — Link a public GitHub repository and apply **Allow preview**.
-- **Ricelands** — Attach a PNG, JPEG, WebP or GIF up to 8 MiB without a
+- In **Projects**, link a public GitHub repository and apply **Allow preview**.
+- In **Ricelands**, attach a PNG, JPEG, WebP or GIF up to 8 MiB without a
   spoiler tag. Some servers require **Allow preview**. Submissions include
   your display name and a link to the post.
 
