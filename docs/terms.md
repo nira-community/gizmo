@@ -1,34 +1,32 @@
-# Terms and conditions
+# Terms of use
 
-**Last updated:** December 22, 2026
+_Last updated December 29, 2026_
 
-By using Gizmo, you agree to the following terms.
+By using Gizmo, you agree to these rules.
 
-## Using the bot
-
-- Meet Discord's minimum age requirements and follow its
-  [Terms of Service](https://discord.com/terms) and
+- Meet Discord’s minimum age requirements and follow its
+  [Terms of Service](https://discord.com/terms),
   [Community Guidelines](https://discord.com/guidelines), server rules and
   applicable laws.
-- Respect other members' privacy and share only content you have permission to use.
-- Do not spam, harass others, share harmful links or misuse the bot.
-- Keep credentials and sensitive personal information out of submissions.
+- Respect others’ privacy. Share only content you have permission to use.
+  Keep credentials and sensitive personal information out of submissions.
+- Do not spam, harass others, share harmful links or misuse Gizmo.
 
-Moderators may restrict access if these rules are violated.
+Moderators may restrict access for violations.
 
 ## Website submissions
 
-You retain ownership of your content. By submitting a project or screenshot
-for publication, you allow Gizmo and the Nira maintainers to process and
-display it through GitHub and the community website.
+You keep ownership of your content. Submitting it for publication allows
+Gizmo and Nira maintainers to process and display it on GitHub and the
+community website.
 
-Projects require the **Allow preview** tag. Ricelands may be automatic,
-depending on the forum settings. Use **No preview** to opt out.
+Projects require **Allow preview**. Ricelands submissions may be automatic.
+Use **No preview** to opt out.
 
-## Availability and support
+## Support
 
-Features may change or become unavailable. External resource links are
-controlled by their respective websites. For questions or removal requests,
-contact the Nira Discord moderation team. These terms may change as Gizmo evolves.
+Features and terms may change, and service may be interrupted. External
+sites control their own content. Contact the Nira Discord moderators for
+help or removal requests.
 
-[Back to README](../README.md) · [Privacy policy](privacy.md)
+[README](../README.md) · [Privacy](privacy.md)

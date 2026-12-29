@@ -1,51 +1,37 @@
 # Privacy policy
 
-**Last updated:** December 22, 2026
+_Last updated December 29, 2026_
 
-Gizmo uses Discord information to provide its features. It reads messages
-relevant to commands, mentions and forum submissions, rather than storing
-general chat transcripts.
+Gizmo reads messages and interactions for commands, mentions and forum
+submissions. It does not store general chat transcripts or use Discord data
+for advertising, sales, profiling or AI training.
 
-## Information we use
+## What Gizmo stores
 
-- **Notebooks:** server and user IDs, saved URLs, titles, resource IDs and
-  saving dates.
-- **Project previews:** forum and server IDs, post titles, GitHub links,
-  tags and dates.
-- **Ricelands:** forum and server IDs, post titles, display names, tags,
-  screenshots, post links and dates.
-- **Operations:** relevant messages and interactions, channel and thread IDs,
-  synchronization state and operational logs.
+- **Notebooks** — Server and user IDs, saved URLs, titles, resource IDs and dates.
+- **Website submissions** — Server, forum and post IDs, titles, links, tags
+  and dates. Ricelands also includes your display name and screenshot.
+- **Operations** — Channel and thread IDs, sync status and logs.
 
-Gizmo does not use Discord data for advertising, data sales, profiling
-or AI training.
+[Discord](https://discord.com/privacy) provides messages and commands.
+Notebook command replies are private. Mention confirmations appear in the channel.
 
-## Where information is stored
-
-[Discord](https://discord.com/privacy) provides messages, commands and forum
-content. Notebook command replies are private, but mention confirmations
-appear in the channel. [Cloudflare](https://www.cloudflare.com/privacypolicy/)
-hosts the bot and stores notebooks, synchronization state and logs.
+[Cloudflare](https://www.cloudflare.com/privacypolicy/) hosts Gizmo and
+stores notebooks, sync status and logs. Local installations use JSON files.
 [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
-stores website submissions; pull requests and published entries may be public.
-
-These services may process information in other countries under their own
-privacy policies.
+stores submissions. Pull requests and website entries may be public.
+These services may process data in other countries.
 
 ## Access and deletion
 
-Saved resources remain until you remove them. Notebooks are stored in
-Cloudflare Durable Objects, or in local JSON files when running locally.
-Older entries may still exist in legacy KV storage. Removing a resource or
-clearing a notebook also removes its legacy copies.
+Gizmo keeps links until you delete them. Use `/resource list` to view them,
+`/resource remove` to delete one or `/resource clear confirm:true` to delete
+all in this server. Deletion includes legacy notebook copies.
 
-Use `/resource list` to see your saved links, `/resource remove` to delete
-an individual link, or `/resource clear confirm:true` to clear your notebook.
-Apply **No preview** to exclude a website submission.
+Use **No preview** to request removal from the website. GitHub history may
+retain past submissions. Gizmo may keep sync status and logs to run the service.
 
-Synchronization state and logs may be retained for service operation.
-Published submissions may remain in GitHub's version history. To request
-access, correction, full deletion, or exercise other applicable privacy
-rights, contact the Nira Discord moderation team privately.
+For access, corrections, full deletion or other privacy requests, contact
+the Nira Discord moderators privately.
 
-[Back to README](../README.md) · [Terms and conditions](terms.md)
+[README](../README.md) · [Terms](terms.md)
