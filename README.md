@@ -4,7 +4,7 @@
 <sub>Gizmo reads commands, mentions and forum posts. It does not keep chat
 transcripts, sell Discord data or use it for ads, profiling or AI training.
 Cloudflare stores Discord IDs, notebooks, sync data and logs. Local installs
-save notebooks on disk. You can delete links with the commands above.</sub><sub>Submissions, display names and screenshots may be public on GitHub and Nira’s website. GitHub history may retain copies after removal. For privacy requests, message Nira moderators privately on Discord.</sub>
+save notebooks on disk. You can delete links with the commands above.</sub><sub> Submissions, display names and screenshots may be public on GitHub and Nira’s website. GitHub history may retain copies after removal. For privacy requests, message Nira moderators privately on Discord.</sub>
 
 <sub><strong>Terms of use</strong></sub><br>
 <sub>Follow Discord’s age requirements, terms and community guidelines,
