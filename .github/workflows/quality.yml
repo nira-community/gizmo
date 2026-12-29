@@ -4,11 +4,6 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-    inputs:
-      run_tests:
-        description: Run the optional regression tests
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -25,9 +20,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - name: Run optional regression tests
-        if: github.event_name == 'workflow_dispatch' && inputs.run_tests
-        run: npm test
+      - run: npm test
       - name: Check Cloudflare Worker bundle
         env:
           WRANGLER_SEND_METRICS: 'false'

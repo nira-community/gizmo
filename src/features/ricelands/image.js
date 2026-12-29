@@ -17,7 +17,9 @@ export function getImage(message) {
     const extension =
       EXTENSIONS[attachment.contentType || attachment.content_type];
     if (
-      !extension ||
+      typeof extension !== 'string' ||
+      !Number.isSafeInteger(attachment.size) ||
+      attachment.size <= 0 ||
       !/^\d+$/.test(attachment.id) ||
       attachment.size > MAX_IMAGE_BYTES ||
       attachment.spoiler ||
@@ -57,10 +59,15 @@ export async function imageBlob(image) {
   ) {
     throw new Error('Unsupported Discord image');
   }
-  const data = Buffer.from(await response.arrayBuffer());
-  if (data.length > MAX_IMAGE_BYTES) {
-    throw new Error('Discord image is too large');
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of response.body) {
+    size += chunk.byteLength;
+    if (size > MAX_IMAGE_BYTES) throw new Error('Discord image is too large');
+    chunks.push(chunk);
   }
+  if (!size) throw new Error('Empty Discord image');
+  const data = Buffer.concat(chunks, size);
   const blob = await repo('/git/blobs', 'POST', {
     content: data.toString('base64'),
     encoding: 'base64',

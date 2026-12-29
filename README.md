@@ -33,8 +33,28 @@ a link to the original post. Depending on the server's configuration,
 Ricelands may also require **Allow preview**.
 
 Use **No preview** to opt out or request removal of an existing entry. Do not
-apply both preview tags to the same post. The server owner can run
-`/refresh` and choose Projects, Ricelands or Both to check for missing entries.
+apply both preview tags to the same post. Gizmo skips posts with conflicting
+tags. For projects, Gizmo only requests removal of links it can trace to
+that post's merged pull requests.
+
+The server owner can run `/refresh` and choose Projects, Ricelands or Both
+to check for missing entries. A refresh leaves rejected submissions closed.
+Changing the submission or its tags can trigger a new review.
+
+## Development
+
+Use Node.js 22.19 or newer and run `npm ci`. Run `npm test` for the offline
+regression suite. To check the Worker bundle locally, run
+`npx --no-install wrangler deploy --dry-run`.
+
+- `src/features/` contains the notebook, project, and Ricelands logic.
+- `src/core/submissions.js` handles GitHub review decisions and publishing.
+- `src/index.js` starts the local Discord client with `npm start` after you
+  configure `.env` using `.env.example`. Local notebooks live in
+  `.resource-notebooks/`.
+- `cloudflare/worker.mjs` handles hosted interactions and scheduled syncs.
+  The Resource Gateway stores notebooks in Durable Object storage and
+  imports legacy KV entries on first use.
 
 ## Other information
 

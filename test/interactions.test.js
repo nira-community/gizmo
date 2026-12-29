@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {generateKeyPairSync, sign} from 'node:crypto';
 import {test} from 'node:test';
-import {handleInteraction} from '../cloudflare/refresh.mjs';
+import {handleInteraction} from '../cloudflare/interactions.mjs';
 
 function signedInteraction(interaction) {
   const {publicKey, privateKey} = generateKeyPairSync('ed25519');

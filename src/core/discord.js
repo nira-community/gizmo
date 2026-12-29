@@ -8,6 +8,26 @@ import {registerResourceGateway} from '../features/resources/gateway.js';
 
 const SWEEP_INTERVAL_MS = 5 * 60_000;
 
+async function forumThreads(forum, archives) {
+  const {threads: active} = await forum.threads.fetchActive();
+  const threads = new Map(active);
+  if (!archives) return threads;
+
+  let before;
+  do {
+    const page = await forum.threads.fetchArchived({
+      type: 'public',
+      limit: 100,
+      before,
+    });
+    for (const [id, thread] of page.threads) threads.set(id, thread);
+    const next = page.threads.last()?.archivedAt;
+    if (!page.hasMore || !next || next.getTime() === before?.getTime()) break;
+    before = next;
+  } while (archives === 'all');
+  return threads;
+}
+
 export function registerFeatures(client) {
   registerResourceGateway(client);
   const byForum = new Map(
@@ -17,16 +37,16 @@ export function registerFeatures(client) {
   let sweeping = false;
   let refreshing = false;
 
-  function enqueue(thread, tagsChanged = false) {
+  function enqueue(thread, tagsChanged = false, addOnly = false) {
     const feature = byForum.get(thread.parentId);
     if (!feature) {
       return;
     }
-    queue = queue
-      .then(() => feature.sync(thread, tagsChanged))
-      .catch((error) => {
-        console.error(feature.name, thread.id, error.message);
-      });
+    const task = queue.then(() => feature.sync(thread, tagsChanged, addOnly));
+    queue = task.catch((error) => {
+      console.error(feature.name, thread.id, error.message);
+    });
+    return task;
   }
 
   client.on(Events.ThreadCreate, (thread) => {
@@ -57,17 +77,21 @@ export function registerFeatures(client) {
       !interaction.inGuild() ||
       interaction.user.id !== interaction.guild?.ownerId
     ) {
-      await interaction.reply({
-        content: 'Only the server owner can use /refresh.',
-        flags: MessageFlags.Ephemeral,
-      });
+      await interaction
+        .reply({
+          content: 'Only the server owner can use /refresh.',
+          flags: MessageFlags.Ephemeral,
+        })
+        .catch((error) => console.error('refresh reply:', error.message));
       return;
     }
     if (refreshing) {
-      await interaction.reply({
-        content: 'A refresh is already running.',
-        flags: MessageFlags.Ephemeral,
-      });
+      await interaction
+        .reply({
+          content: 'A refresh is already running.',
+          flags: MessageFlags.Ephemeral,
+        })
+        .catch((error) => console.error('refresh reply:', error.message));
       return;
     }
     refreshing = true;
@@ -83,38 +107,15 @@ export function registerFeatures(client) {
         if (forum.guildId !== interaction.guildId) {
           continue;
         }
-        const {threads: active} = await forum.threads.fetchActive();
-        const threads = new Map(active);
-        let before;
-        while (true) {
-          const page = await forum.threads.fetchArchived({
-            type: 'public',
-            limit: 100,
-            before,
-          });
-          for (const [id, thread] of page.threads) {
-            threads.set(id, thread);
-          }
-          if (!page.hasMore || !page.threads.size) {
-            break;
-          }
-          const next = page.threads.last().archivedAt;
-          if (!next || next.getTime() === before?.getTime()) {
-            break;
-          }
-          before = next;
-        }
+        const threads = await forumThreads(forum, 'all');
         for (const thread of threads.values()) {
           checked++;
-          const task = queue.then(() => feature.sync(thread, false, true));
-          queue = task.catch(() => {});
           try {
-            if (await task) {
+            if (await enqueue(thread, false, true)) {
               created++;
             }
-          } catch (error) {
+          } catch {
             failed++;
-            console.error(feature.name, thread.id, error.message);
           }
         }
       }
@@ -125,7 +126,9 @@ export function registerFeatures(client) {
     } catch (error) {
       console.error('refresh:', error.message);
       if (interaction.deferred) {
-        await interaction.editReply('Refresh failed. Check the bot logs.');
+        await interaction
+          .editReply('Refresh failed. Check the bot logs.')
+          .catch(() => {});
       }
     } finally {
       refreshing = false;
@@ -142,17 +145,10 @@ export function registerFeatures(client) {
       for (const feature of features) {
         try {
           const forum = await client.channels.fetch(feature.forumId);
-          const {threads: active} = await forum.threads.fetchActive();
-          const threads = new Map(active);
-          if (feature.includeArchived) {
-            const {threads: archived} = await forum.threads.fetchArchived({
-              type: 'public',
-              limit: 100,
-            });
-            for (const [id, thread] of archived) {
-              threads.set(id, thread);
-            }
-          }
+          const threads = await forumThreads(
+            forum,
+            feature.includeArchived ? 'recent' : null,
+          );
           for (const pr of pulls) {
             const id = pendingThreadId(feature, pr, config.repo);
             if (id && !threads.has(id)) {

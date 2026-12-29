@@ -45,12 +45,12 @@ function memoryStorage() {
 }
 
 async function gatewayCommand(gateway, user, action, options) {
-  const response = await gateway.fetch(new Request(
-    'https://gateway.internal/notebook', {
+  const response = await gateway.fetch(
+    new Request('https://gateway.internal/notebook', {
       method: 'POST',
       body: JSON.stringify({guild: 'guild', user, action, options}),
-    },
-  ));
+    }),
+  );
   return response.json();
 }
 
@@ -192,7 +192,10 @@ test('tagged replies save for the member who tags Gizmo', async (t) => {
 
   const tagger = await gatewayCommand(gateway, 'tagger', 'list');
   assert.match(tagger.embeds[0].fields[0].value, /Tutorial/);
-  assert.match((await gatewayCommand(gateway, 'author', 'list')).content, /empty/);
+  assert.match(
+    (await gatewayCommand(gateway, 'author', 'list')).content,
+    /empty/,
+  );
 });
 
 test('notebook deletion removes legacy copies only for the requesting member', async () => {
@@ -213,7 +216,9 @@ test('notebook deletion removes legacy copies only for the requesting member', a
   const list = await gatewayCommand(gateway, 'member', 'list');
   assert.match(list.embeds[0].fields[0].value, /Old resource/);
 
-  const removed = await gatewayCommand(gateway, 'member', 'remove', {id: 'abcd'});
+  const removed = await gatewayCommand(gateway, 'member', 'remove', {
+    id: 'abcd',
+  });
   assert.match(removed.content, /Removed/);
   assert.equal(await legacy.get(prefix + resource.id), undefined);
 
@@ -224,7 +229,10 @@ test('notebook deletion removes legacy copies only for the requesting member', a
   await gatewayCommand(gateway, 'member', 'clear', {confirm: true});
   assert.equal(await legacy.get(prefix + resource.id), undefined);
   assert.ok(await legacy.get(otherPrefix + resource.id));
-  assert.match((await gatewayCommand(gateway, 'member', 'list')).content, /empty/);
+  assert.match(
+    (await gatewayCommand(gateway, 'member', 'list')).content,
+    /empty/,
+  );
 });
 
 test('concurrent notebook commands preserve isolation and deduplicate resources', async () => {
@@ -269,4 +277,33 @@ test('concurrent notebook commands preserve isolation and deduplicate resources'
     const entries = await storage.list({prefix: notebookPrefix('guild', user)});
     assert.equal(entries.size, 50);
   }
+});
+
+test('listing a notebook reuses stored values without individual reads', async (t) => {
+  const storage = memoryStorage();
+  const gateway = new ResourceGateway({storage}, {STATE: memoryState()});
+  await gatewayCommand(gateway, 'user', 'add', {link: 'https://example.org'});
+  const get = t.mock.method(storage, 'get');
+  const page = await gatewayCommand(gateway, 'user', 'list');
+  assert.equal(page.embeds[0].fields.length, 1);
+  assert.deepEqual(
+    get.mock.calls.map((call) => call.arguments[0]),
+    ['migrated:resource:guild:user:'],
+  );
+});
+
+test('a stalled or failed notebook does not block other members', async () => {
+  const {notebookQueue} = await import('../src/features/resources/queue.js');
+  const enqueue = notebookQueue();
+  const gate = Promise.withResolvers();
+  const first = enqueue('guild', 'first', () => gate.promise);
+  const order = [];
+  const next = enqueue('guild', 'first', () => order.push('next'));
+  const other = enqueue('guild', 'second', () => order.push('other'));
+  await other;
+  assert.deepEqual(order, ['other']);
+  gate.reject(new Error('write failed'));
+  await assert.rejects(first, /write failed/);
+  await next;
+  assert.deepEqual(order, ['other', 'next']);
 });

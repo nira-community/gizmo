@@ -1,6 +1,7 @@
 import {configureEnvironment} from '../src/core/config.js';
 import {discord, wrapPost} from '../src/core/discord-api.js';
-import {handleInteraction, runRefresh} from './refresh.mjs';
+import {handleInteraction} from './interactions.mjs';
+import {runRefresh} from './refresh.mjs';
 export {ResourceGateway} from './resource-gateway.mjs';
 
 // At most 480 scheduled runs (and KV job-list operations) per UTC day.
@@ -14,7 +15,7 @@ function tagsOf(post) {
 export function selectPost(posts, seen, turn) {
   const all = [...posts.keys()].sort();
   const changed = all.filter(
-      (id) => posts.get(id) && seen[id] !== tagsOf(posts.get(id)),
+    (id) => posts.get(id) && seen[id] !== tagsOf(posts.get(id)),
   );
   if (!changed.length) {
     return all[turn % all.length];
@@ -32,13 +33,13 @@ async function runFeature(env, feature, pulls, botId, turn) {
   const {pendingThreadId} = await import('../src/features/index.js');
   const forum = await discord(env, `/channels/${feature.forumId}`);
   const {threads} = await discord(
-      env,
-      `/guilds/${forum.guild_id}/threads/active`,
+    env,
+    `/guilds/${forum.guild_id}/threads/active`,
   );
   const posts = new Map(
-      threads
-          .filter((post) => post.parent_id === forum.id)
-          .map((post) => [post.id, post]),
+    threads
+      .filter((post) => post.parent_id === forum.id)
+      .map((post) => [post.id, post]),
   );
   if (feature.includeArchived) {
     const path = `/channels/${forum.id}/threads/archived/public?limit=100`;
@@ -66,8 +67,8 @@ async function runFeature(env, feature, pulls, botId, turn) {
   }
   const tags = tagsOf(post);
   await feature.sync(
-      wrapPost(env, post, forum, botId),
-      Object.hasOwn(seen, id) && seen[id] !== tags,
+    wrapPost(env, post, forum, botId),
+    Object.hasOwn(seen, id) && seen[id] !== tags,
   );
   if (seen[id] !== tags) {
     seen[id] = tags;
@@ -91,8 +92,13 @@ async function run(env, scheduledTime) {
   });
   const tick = Math.floor(scheduledTime / SYNC_INTERVAL_MS);
   const feature = features[tick % features.length];
-  await runFeature(env, feature, pulls, me.id,
-      Math.floor(tick / features.length));
+  await runFeature(
+    env,
+    feature,
+    pulls,
+    me.id,
+    Math.floor(tick / features.length),
+  );
 }
 
 export default {
@@ -104,7 +110,7 @@ export default {
     configureEnvironment(env);
     try {
       const gateway = env.RESOURCE_GATEWAY.get(
-          env.RESOURCE_GATEWAY.idFromName('discord'),
+        env.RESOURCE_GATEWAY.idFromName('discord'),
       );
       const response = await gateway.fetch('https://gateway.internal/connect');
       if (!response.ok) {

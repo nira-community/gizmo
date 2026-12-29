@@ -1,3 +1,4 @@
+import {createdAt} from '../../core/submissions.js';
 import {createHash} from 'node:crypto';
 import {PROJECT_RECORDS, readRecord, recordFile} from '../../core/records.js';
 import {norm} from './list.js';
@@ -10,8 +11,7 @@ export function projectRecordPath(url) {
 export function projectFile(url, active, threadId) {
   const record = {url, active};
   if (active && threadId) {
-    const timestamp = Number((BigInt(threadId) >> 22n) + 1420070400000n);
-    record.createdAt = new Date(timestamp).toISOString();
+    record.createdAt = createdAt(threadId);
   }
   return recordFile(projectRecordPath(url), record);
 }

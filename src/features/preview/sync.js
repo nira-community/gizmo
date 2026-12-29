@@ -1,15 +1,24 @@
 import {config} from '../../core/config.js';
-import {isPublic, listPulls, pushFiles, repo} from '../../core/github.js';
-import {branchHasRecords} from '../../core/records.js';
+import {isPublic, listPulls} from '../../core/github.js';
+import {
+  baseCommit,
+  cancelPending,
+  postUrl,
+  previewTags,
+  publish,
+  shouldSkip,
+  submission,
+} from '../../core/submissions.js';
 import {say} from '../../core/reply.js';
 import {findLink, norm} from './list.js';
 import {projectExists, projectFile} from './records.js';
 
-const OWNER = config.repo.split('/')[0];
-const BOT_CLOSED = '<!-- bot-closed -->';
-
 function marker(change) {
   return `<!-- gizmo:${JSON.stringify(change)} -->`;
+}
+
+function validLink(url) {
+  return typeof url === 'string' && findLink(url) === url;
 }
 
 function readMarker(pr) {
@@ -19,10 +28,11 @@ function readMarker(pr) {
   }
   try {
     const change = JSON.parse(match[1]);
-    if (Array.isArray(change?.remove) && change.remove.every((url) =>
-      typeof url === 'string' && findLink(url) !== null) &&
-      (change.add === null || typeof change.add === 'string' &&
-        findLink(change.add) !== null)) {
+    if (
+      Array.isArray(change?.remove) &&
+      change.remove.every(validLink) &&
+      (change.add === null || validLink(change.add))
+    ) {
       return change;
     }
   } catch {
@@ -34,14 +44,18 @@ function readMarker(pr) {
 // Support historical pull requests created before the bot was renamed.
 function matchesChange(pr, change) {
   const previous = readMarker(pr);
-  return previous !== null && previous.add === change.add &&
-      JSON.stringify(previous.remove) === JSON.stringify(change.remove);
+  return (
+    previous !== null &&
+    previous.add === change.add &&
+    JSON.stringify(previous.remove) === JSON.stringify(change.remove)
+  );
 }
 
 function ownedLinks(pulls) {
   const owned = new Map();
-  const merged = pulls.filter((pr) => pr.merged_at)
-      .sort((a, b) => Date.parse(a.merged_at) - Date.parse(b.merged_at));
+  const merged = pulls
+    .filter((pr) => pr.merged_at)
+    .sort((a, b) => Date.parse(a.merged_at) - Date.parse(b.merged_at));
   for (const pr of merged) {
     const change = readMarker(pr);
     if (change) {
@@ -60,140 +74,88 @@ export async function sync(thread, tagsChanged = false, addOnly = false) {
   if (thread.parentId !== config.forumId) {
     return;
   }
-  const tags = thread.parent.availableTags
-      .filter((tag) => thread.appliedTags.includes(tag.id))
-      .map((tag) => tag.name.toLowerCase());
-  const allowed = tags.includes('allow preview');
-  const denied = tags.includes('no preview');
-  if (addOnly && (!allowed || denied)) {
-    return;
-  }
-  if (allowed && denied) {
-    return;
-  }
+  const {allowed, denied} = previewTags(thread);
+  if ((allowed && denied) || (addOnly && !allowed)) return;
 
   let link = null;
-  let optOut = null;
-  if (allowed || denied) {
+  if (allowed) {
     const first = await thread.fetchStarterMessage({force: true});
     const project = findLink(first?.content);
-    if (denied) {
-      optOut = project;
-    } else if (!project) {
+    if (!project) {
       if (addOnly) {
         return;
       }
-      await say(thread, 'You haven\'t added a GitHub repo link. Add it to ' +
-          'your first message, or use the `No preview` tag instead.');
-    } else if (addOnly || await isPublic(project)) {
+      await say(
+        thread,
+        "You haven't added a GitHub repo link. Add it to " +
+          'your first message, or use the `No preview` tag instead.',
+      );
+    } else if (addOnly || (await isPublic(project))) {
       link = project;
     } else {
-      await say(thread, 'I can\'t open that repo. Check the link and make ' +
-          'sure it\'s public.');
+      await say(
+        thread,
+        "I can't open that repo. Check the link and make " +
+          "sure it's public.",
+      );
     }
   }
 
-  const branch = `preview/${thread.id}`;
-  const pulls = await listPulls({
-    state: 'all',
-    head: `${OWNER}:${branch}`,
-    base: config.baseBranch,
-    sort: 'created',
-    direction: 'desc',
-  });
-  const open = pulls.find((pr) => pr.state === 'open');
-  if (addOnly && (open || !link)) {
-    return;
-  }
-  const owned = ownedLinks(pulls);
-  if (!open && !owned.length && !link && !optOut) {
-    return;
-  }
+  const request = await submission(`preview/${thread.id}`);
+  const {open, pulls} = request;
+  if (addOnly && open) return;
 
-  const ref = await repo(`/git/ref/heads/${config.baseBranch}`);
-  const baseSha = ref.object.sha;
-  const listed = new Map();
-  const previousLinks = addOnly || (allowed && !link) ? [] : owned;
-  const candidates = [link, optOut, ...previousLinks];
-  for (const url of candidates.filter(Boolean)) {
-    const key = norm(url);
-    if (!listed.has(key)) {
-      listed.set(key, await projectExists(baseSha, url));
+  // A post can only withdraw links from its own merged requests.
+  // Preserve existing entries while an allowed post has an invalid link.
+  const owned = addOnly || (allowed && !link) ? [] : ownedLinks(pulls);
+  if (!owned.length && !link) return cancelPending(thread, open);
+
+  const baseSha = await baseCommit();
+  const key = link && norm(link);
+  const remove = [];
+  for (const url of owned) {
+    if (norm(url) !== key && (await projectExists(baseSha, url))) {
+      remove.push(url);
     }
   }
-  if (addOnly && listed.get(norm(link))) {
-    return;
-  }
-  // Preserve existing listings while an allowed post has an invalid link.
-  const remove = previousLinks.filter((url) =>
-    (!link || norm(url) !== norm(link)) && listed.get(norm(url)));
-  if (optOut && listed.get(norm(optOut)) &&
-      !remove.some((url) => norm(url) === norm(optOut))) {
-    remove.push(optOut);
-  }
-  const add = link && !listed.get(norm(link)) ? link : null;
+  const add = link && !(await projectExists(baseSha, link)) ? link : null;
+  if (!add && !remove.length) return cancelPending(thread, open);
+
+  const change = {add, remove};
+  const files = remove.map((url) => projectFile(url, false));
+  if (add) files.push(projectFile(add, true, thread.id));
+  const matches = (pr) => matchesChange(pr, change);
+  if (await shouldSkip(request, tagsChanged, matches, files)) return;
+
   if (add && !open) {
     const pending = await listPulls({state: 'open', base: config.baseBranch});
     const requested = pending.some((pr) => {
       const change = readMarker(pr);
-      return pr.head.repo?.full_name === config.repo &&
-          pr.head.ref.startsWith('preview/') && change?.add &&
-          norm(change.add) === norm(add);
+      return (
+        pr.head.repo?.full_name === config.repo &&
+        pr.head.ref.startsWith('preview/') &&
+        change?.add &&
+        norm(change.add) === norm(add)
+      );
     });
     if (requested) {
       return;
     }
-    if (addOnly && !await isPublic(add)) {
+    if (addOnly && !(await isPublic(add))) {
       return;
     }
   }
 
-  if (!add && !remove.length) {
-    if (open) {
-      await repo(`/pulls/${open.number}`, 'PATCH', {
-        state: 'closed',
-        body: `${open.body || ''}\n${BOT_CLOSED}`,
-      });
-      await say(thread, `Cancelled the pending request: ${open.html_url}`);
-    }
-    return;
-  }
-
-  const change = {add, remove};
-  const metadata = marker(change);
   const body = [
-    `Discord post: https://discord.com/channels/${thread.guildId}/${thread.id}`,
+    `Discord post: ${postUrl(thread)}`,
     ...(add ? [`Add: ${add}`] : []),
     ...remove.map((url) => `Remove: ${url}`),
-    metadata,
+    marker(change),
   ].join('\n');
 
-  // Respect a moderator's rejection until the member changes tags.
-  const last = pulls[0];
-  if (!addOnly && !tagsChanged && last?.state === 'closed' && !last.merged_at &&
-      !last.body?.includes(BOT_CLOSED) && matchesChange(last, change)) {
-    return;
-  }
-
-  const files = remove.map((url) => projectFile(url, false));
-  if (add) {
-    files.push(projectFile(add, true, thread.id));
-  }
-  if (matchesChange(open, change) &&
-      await branchHasRecords(files, open.head.sha)) {
-    return;
-  }
-
-  const title = `${add ? 'Add' : 'Remove'} project: ${thread.name}`
-      .slice(0, 200);
-  await pushFiles(branch, baseSha, files, title, open?.head.sha);
-  if (open) {
-    await repo(`/pulls/${open.number}`, 'PATCH', {title, body});
-  } else {
-    const pr = await repo('/pulls', 'POST', {
-      title, body, head: branch, base: config.baseBranch,
-    });
-    await say(thread, `Sent to the moderators for approval: ${pr.html_url}`);
-    return pr;
-  }
+  const title = `${add ? 'Add' : 'Remove'} project: ${thread.name}`.slice(
+    0,
+    200,
+  );
+  return publish(thread, request, baseSha, files, title, body);
 }
