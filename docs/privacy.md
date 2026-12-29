@@ -2,36 +2,18 @@
 
 _Last updated December 29, 2026_
 
-Gizmo reads messages and interactions for commands, mentions and forum
-submissions. It does not store general chat transcripts or use Discord data
-for advertising, sales, profiling or AI training.
+Gizmo reads commands, mentions and forum posts without storing chat
+transcripts. It never sells Discord data or uses it for ads, profiling
+or AI training.
 
-## What Gizmo stores
+Cloudflare stores Discord IDs, private notebooks, sync data and logs.
+Local installs save notebooks on disk. Links stay until you delete them
+with `/resource remove` or `/resource clear confirm:true`.
 
-- **Notebooks** store server and user IDs, saved URLs, titles, resource IDs and dates.
-- **Website submissions** include server, forum and post IDs, titles, links, tags
-  and dates. Ricelands also includes your display name and screenshot.
-- To **run the service**, Gizmo stores channel and thread IDs, sync status and logs.
+GitHub and the community website may publicly show submissions, including
+display names and screenshots. Use **No preview** to request removal.
+GitHub history may retain copies.
 
-[Discord](https://discord.com/privacy) provides messages and commands.
-Notebook command replies are private. Mention confirmations appear in the channel.
-
-[Cloudflare](https://www.cloudflare.com/privacypolicy/) hosts Gizmo and
-stores notebooks, sync status and logs. Local installations use JSON files.
-[GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
-stores submissions. Pull requests and website entries may be public.
-These services may process data in other countries.
-
-## Access and deletion
-
-Gizmo keeps links until you delete them. Use `/resource list` to view them,
-`/resource remove` to delete one or `/resource clear confirm:true` to delete
-all in this server. Deletion includes legacy notebook copies.
-
-Use **No preview** to request removal from the website. GitHub history may
-retain past submissions. Gizmo may keep sync status and logs to run the service.
-
-For access, corrections, full deletion or other privacy requests, contact
-the Nira Discord moderators privately.
+For privacy requests, message the Nira Discord moderators privately.
 
 [README](../README.md) · [Terms](terms.md)
