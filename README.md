@@ -33,11 +33,5 @@ to opt out or request removal. Posts with both preview tags are skipped.
 Server owners can run `/refresh` to check for missing entries. Rejected
 submissions stay closed during refresh.
 
-## Run locally
-
-Use Node.js 22.19 or newer. Copy [`.env.example`](.env.example) to `.env`,
-fill in the Discord and GitHub settings, then run `npm ci` and `npm start`.
-Run `npm test` for offline checks.
-
-[Privacy](docs/privacy.md) · [Terms](docs/terms.md) ·
-[MIT license](LICENSE) · [AI declaration](AI-DECLARATION.md)
+<sub>[Privacy policy](docs/privacy.md) · [Terms of use](docs/terms.md) ·
+[MIT license](LICENSE) · [AI declaration](AI-DECLARATION.md)</sub>

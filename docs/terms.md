@@ -1,16 +1,15 @@
-# Terms of use
+~~~
+Terms of use
 
-_Last updated December 29, 2026_
+Follow Discord’s age requirements, terms and community guidelines, Nira’s
+rules and applicable laws. Respect privacy and share only content you have
+permission to use. Spam, harassment or harmful links may cost you access.
 
-Meet Discord’s age requirements and follow its [Terms](https://discord.com/terms),
-[Guidelines](https://discord.com/guidelines), server rules and applicable laws.
-Share only content you have permission to use. Keep sensitive information
-private. Spam, harassment and harmful links may lead to restricted access.
+You keep ownership of your work. By submitting it, you allow Gizmo and
+Nira maintainers to publish it on GitHub and Nira’s website.
 
-You own your content. Submitting it allows Gizmo and Nira maintainers to
-publish it on GitHub and the community website. Projects require
-**Allow preview**. Ricelands may submit posts for review automatically. Use **No preview** to opt out.
+Projects require Allow preview. Ricelands posts may go to review
+automatically. Use No preview to opt out.
 
-Contact the Nira Discord moderators for help or removal.
-
-[README](../README.md) · [Privacy](privacy.md)
+For help or removal, contact Nira moderators on Discord.
+~~~
